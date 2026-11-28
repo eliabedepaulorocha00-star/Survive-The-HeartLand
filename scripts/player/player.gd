@@ -26,8 +26,8 @@ const ACCEL := 16.0
 const STAND_HEIGHT := 1.8
 const CROUCH_HEIGHT := 1.2
 
-const SPRINT_COST := 16.0  # stamina por segundo correndo
-const STAMINA_REGEN := 14.0
+const SPRINT_COST := 5.5  # stamina por segundo correndo
+const STAMINA_REGEN := 22.0
 const REGEN_DELAY := 0.8
 const EXHAUSTED_RECOVER := 25.0
 
