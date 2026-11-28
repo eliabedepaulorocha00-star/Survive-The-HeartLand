@@ -13,6 +13,7 @@ const ItemModels = preload("res://scripts/world/item_models.gd")
 const HumanoidScript = preload("res://scripts/world/humanoid.gd")
 const KbmScript = preload("res://scripts/player/kbm_input.gd")
 const SurvivorScript = preload("res://scripts/world/survivor_model.gd")
+const HeroScript = preload("res://scripts/world/hero_model.gd")
 const GroundItemScript = preload("res://scripts/world/ground_item.gd")
 
 const WALK_SPEED := 3.2
@@ -306,6 +307,8 @@ func _physics_process(delta: float) -> void:
 	_humanoid.reloading = reload_left > 0.0
 	_humanoid.reload_progress = 1.0 - reload_left / maxf(_reload_total, 0.01)
 	_humanoid.sprinting = sprinting
+	if "airborne" in _humanoid:
+		_humanoid.airborne = not is_on_floor()
 	_update_combat(delta)
 
 	_update_target()
@@ -1115,7 +1118,7 @@ func _build_visual() -> void:
 	_body = Node3D.new()
 	add_child(_body)
 	var look := CharacterData.appearance()
-	_humanoid = SurvivorScript.new() if look["use_model"] else HumanoidScript.new()
+	_humanoid = HeroScript.new() if look["use_model"] else HumanoidScript.new()
 	_body.add_child(_humanoid)
 	_humanoid.build(look, true)
 
