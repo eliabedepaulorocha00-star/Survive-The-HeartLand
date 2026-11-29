@@ -30,6 +30,8 @@ var state: int = State.IDLE
 var crawler: bool = false  # perdeu as pernas: rasteja
 
 var _player
+var _last_state: int = -1
+var _groan_t: float = 4.0
 var _dir := Vector3.ZERO
 var _timer: float = 1.0
 var _attack_cd: float = 0.0
@@ -67,6 +69,15 @@ func _ready() -> void:
 func _physics_process(delta: float) -> void:
 	if state == State.DEAD:
 		return
+	if state != _last_state:
+		if state == State.CHASE and _last_state != State.ATTACK:
+			AudioManager.play_at("groan", global_position + Vector3(0, 1.5, 0), 2.0, 1.1)
+		_last_state = state
+	_groan_t -= delta
+	if _groan_t <= 0.0:
+		_groan_t = randf_range(5.0, 14.0)
+		if _player != null and global_position.distance_to(_player.global_position) < 40.0:
+			AudioManager.play_at("groan", global_position + Vector3(0, 1.5, 0), -2.0, 0.85)
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player")
 
@@ -306,6 +317,7 @@ func take_damage(amount: float, from_pos: Vector3, knock: float = 0.0, finisher:
 	if state == State.DEAD:
 		return
 	health -= amount
+	AudioManager.play_at("zhit", global_position + Vector3(0, 1.2, 0), 0.0)
 	var push := global_position - from_pos
 	push.y = 0.0
 	if state != State.DOWN:
@@ -368,6 +380,7 @@ func _set_collision_pose(mode: String) -> void:
 
 func _die() -> void:
 	state = State.DEAD
+	AudioManager.play_at("zdie", global_position + Vector3(0, 1.0, 0), 0.0)
 	GameManager.kills += 1
 	remove_from_group("zombies")
 	collision_layer = 0

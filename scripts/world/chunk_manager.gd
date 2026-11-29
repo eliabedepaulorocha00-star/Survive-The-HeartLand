@@ -51,6 +51,17 @@ func setup(player_node) -> void:
 		_run_jobs(1.0e9)
 
 
+func is_road_at(pos: Vector3) -> bool:
+	for r in _roads:
+		var half: float = float(r["w"]) * 0.5
+		if r["h"]:
+			if absf(pos.z - float(r["c"])) <= half and pos.x >= float(r["a"]) and pos.x <= float(r["b"]):
+				return true
+		elif absf(pos.x - float(r["c"])) <= half and pos.z >= float(r["a"]) and pos.z <= float(r["b"]):
+			return true
+	return false
+
+
 func key_of(i: int, j: int) -> String:
 	return "%d,%d" % [i, j]
 

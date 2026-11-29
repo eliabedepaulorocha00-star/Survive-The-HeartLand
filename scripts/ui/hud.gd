@@ -235,6 +235,7 @@ func _make_panel(title: String, entries: Array) -> Dictionary:
 		b.text = e[0]
 		b.custom_minimum_size = Vector2(340.0, 60.0)
 		b.add_theme_font_size_override("font_size", 24)
+		b.pressed.connect(func(): AudioManager.play("click", -6.0))
 		b.pressed.connect(e[1])
 		box.add_child(b)
 

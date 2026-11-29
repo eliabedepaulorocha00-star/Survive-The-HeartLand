@@ -148,6 +148,7 @@ func _add_button(parent: Control, text: String, action: Callable) -> void:
 	b.add_theme_stylebox_override("hover", _plate(Color(0.43, 0.41, 0.38)))
 	b.add_theme_stylebox_override("pressed", _plate(Color(0.22, 0.21, 0.20)))
 	b.add_theme_stylebox_override("focus", _plate(Color(0.34, 0.33, 0.31)))
+	b.pressed.connect(func(): AudioManager.play("click", -6.0))
 	b.pressed.connect(action)
 	parent.add_child(b)
 

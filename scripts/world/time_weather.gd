@@ -136,6 +136,7 @@ func _update_thunder(delta: float) -> void:
 
 
 func _thunder_rumble(rig_ref) -> void:
+	AudioManager.play("thunder", -3.0, randf_range(0.8, 1.1))
 	if is_instance_valid(rig_ref):
 		rig_ref.shake(0.2)
 

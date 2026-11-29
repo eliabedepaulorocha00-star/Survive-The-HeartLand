@@ -135,6 +135,34 @@ func bind_controls(c) -> void:
 	_refresh_hotbar()
 
 
+var _step_t: float = 0.0
+
+
+func _footsteps(delta: float, moving: bool) -> void:
+	if not moving or not is_on_floor():
+		_step_t = 0.15
+		return
+	_step_t -= delta
+	if _step_t > 0.0:
+		return
+	_step_t = 0.38 if sprinting else (0.85 if crouching else 0.58)
+	var surface := "step_grass"
+	if sheltered:
+		surface = "step_wood"
+	elif chunks_surface_is_road():
+		surface = "step_asphalt"
+	var db := -12.0 if crouching else (-5.0 if sprinting else -9.0)
+	db += linear_to_db(clampf(GameManager.noise_factor, 0.2, 1.0))  # chuva abafa
+	AudioManager.play(surface, db)
+
+
+func chunks_surface_is_road() -> bool:
+	var w := get_parent()
+	if w == null or not ("chunks" in w) or w.chunks == null:
+		return false
+	return w.chunks.is_road_at(global_position)
+
+
 func try_jump() -> void:
 	if dead or ui_locked or not is_on_floor() or crouching or exhausted or stamina < JUMP_COST:
 		return
@@ -279,6 +307,7 @@ func _physics_process(delta: float) -> void:
 
 	_update_exposure(delta)
 	_update_needs(delta)
+	_footsteps(delta, moving)
 
 	# Movimento relativo à direção da câmera
 	var yaw_basis := Basis(Vector3.UP, rig.yaw)
@@ -455,6 +484,7 @@ func _interact() -> void:
 
 
 func _pickup(g) -> void:
+	AudioManager.play("pickup", -8.0)
 	var id: String = g.item_id
 	var want: int = g.count
 	var added: int = inventory.add(id, want, g.durability)
@@ -740,6 +770,7 @@ func _resolve_melee(stats: Dictionary) -> void:
 			_blood_puff(z.hit_point() + Vector3(0.0, 0.9, 0.0))
 			hit = true
 	GameManager.emit_sound(global_position, 14.0)
+	AudioManager.play("hit" if hit else "swing", -4.0)
 	if hit:
 		rig.shake(0.25)
 		_wear_weapon()
@@ -818,6 +849,7 @@ func _fire(e: Dictionary) -> void:
 	if GameSettings.vibration:
 		Input.vibrate_handheld(40)
 	GameManager.emit_sound(global_position, float(data["noise"]))
+	AudioManager.play("shot_shotgun" if pellets > 1 else ("shot_rifle" if float(data["noise"]) >= 120.0 else "shot_pistol"), -2.0)
 	_humanoid.play_attack("shoot", 0.25)
 	_muzzle_flash(origin + aim * 0.9)
 
@@ -910,6 +942,7 @@ func start_reload() -> void:
 	reload_left = float(data["reload"]) * (0.5 + 0.5 * float(need) / float(size))
 	_reload_total = reload_left
 	_reload_uid = int(e["uid"])
+	AudioManager.play("reload", -3.0)
 	GameManager.notify("Recarregando...")
 
 
@@ -1080,6 +1113,7 @@ func take_damage(amount: float) -> void:
 	if dead:
 		return
 	health -= amount
+	AudioManager.play("hurt", -3.0)
 	rig.shake(0.5)
 	if GameSettings.vibration:
 		Input.vibrate_handheld(60)

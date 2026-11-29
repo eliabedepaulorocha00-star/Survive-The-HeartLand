@@ -30,7 +30,7 @@ Engine: Godot 4.3 (os prompts pedem Unity/C#; tudo foi adaptado).
 | 29 | Multiplayer | ❌ | Netcode |
 | 30 | VOIP / rádio | ❌ | Chat, voz, walkie-talkie |
 | 31 | Save/load | ✅ | Slot único criptografado, autosave 45 s; falta carros/construções (não existem ainda) |
-| 32 | Áudio | ❌ | Nenhum som ainda; trilha adaptativa; passos por superfície |
+| 32 | Áudio | 🟡 | Sons sintetizados por código (passos por superfície, tiros, golpes, zumbis, chuva, vento, trovão, música adaptativa); falta trocar por sons gravados e eco/abafamento em interiores |
 | 33 | Meta-eventos | ❌ | Tiros distantes, alarmes, helicóptero |
 | 34 | Otimização | 🟡 | Pooling (balas, sangue, zumbis), LOD |
 | 35 | Build / anti-cheat | 🟡 | APK automático ✅; assinatura/anti-cheat ❌ |
