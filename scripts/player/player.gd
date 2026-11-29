@@ -309,6 +309,7 @@ func _physics_process(delta: float) -> void:
 	_humanoid.sprinting = sprinting
 	if "airborne" in _humanoid:
 		_humanoid.airborne = not is_on_floor()
+		_humanoid.tired = clampf(1.0 - stamina / 35.0, 0.0, 1.0) if not exhausted else 1.0
 	_update_combat(delta)
 
 	_update_target()

@@ -26,6 +26,8 @@ const CLIPS := {
 }
 
 var airborne: bool = false
+var tired: float = 0.0  # 0 = descansado, 1 = sem fôlego
+var _speed: float = 0.0
 var skeleton: Skeleton3D
 var player_anim: AnimationPlayer
 var _rot: Node3D
@@ -90,6 +92,10 @@ func _add_backpack() -> void:
 	var att := BoneAttachment3D.new()
 	att.bone_name = "Spine02"
 	skeleton.add_child(att)
+	# os eixos do osso são girados: um nó intermediário desfaz isso e deixa tudo alinhado ao modelo
+	var holder := Node3D.new()
+	holder.basis = skeleton.get_bone_global_rest(skeleton.find_bone("Spine02")).basis.inverse()
+	att.add_child(holder)
 	for spec in [[Vector3(0.09, 0.16, 0.20), Vector3(-0.07, 0.0, 0.0), Color(0.28, 0.32, 0.20)], [Vector3(0.03, 0.06, 0.15), Vector3(-0.12, -0.04, 0.0), Color(0.22, 0.26, 0.16)]]:
 		var mi := MeshInstance3D.new()
 		var bm := BoxMesh.new()
@@ -100,7 +106,7 @@ func _add_backpack() -> void:
 		m.albedo_color = spec[2]
 		m.roughness = 0.9
 		mi.material_override = m
-		att.add_child(mi)
+		holder.add_child(mi)
 
 
 ## Tira o deslocamento horizontal do quadril (quem move o personagem é o jogo, não o clipe).
@@ -157,7 +163,59 @@ func _apply_overlay(sk: Skeleton3D) -> void:
 			sk.set_bone_pose_rotation(bi, sk.get_bone_pose_rotation(bi).slerp(q, _ov_w))
 	if _aim_w > 0.01:
 		_aim_arms(sk, _aim_w)
+	_personality(sk)
 	_place_hand(sk)
+
+
+## Gira um osso em torno de um eixo do modelo (frente = +X, direita = +Z, cima = +Y).
+func _twist(sk: Skeleton3D, name: String, axis: Vector3, angle: float) -> void:
+	var bi := sk.find_bone(name)
+	if bi < 0 or absf(angle) < 0.0001:
+		return
+	var g: Basis = sk.get_bone_global_pose(bi).basis
+	var parent := sk.get_bone_parent(bi)
+	var pb: Basis = sk.get_bone_global_pose(parent).basis if parent >= 0 else Basis.IDENTITY
+	sk.set_bone_pose_rotation(bi, (pb.inverse() * (Basis(axis, angle) * g)).get_rotation_quaternion())
+
+
+## O "tempero": respiração, passada pesada com o tronco girando, cabeça olhando em volta, cansaço.
+func _personality(sk: Skeleton3D) -> void:
+	var fwd_axis := Vector3(0, 0, 1)  # girar em Z negativo = inclinar para frente
+	var up_axis := Vector3(0, 1, 0)
+	var roll_axis := Vector3(1, 0, 0)
+	var len_c := maxf(player_anim.current_animation_length, 0.01)
+	var ph := player_anim.current_animation_position / len_c * TAU
+	var moving := _speed > 0.4
+	var running := _speed > 4.5 and not airborne
+	var breath := sin(_time * lerpf(1.6, 4.5, tired)) * lerpf(0.018, 0.06, tired)
+	var pitch := breath + tired * 0.22  # cansado: encurvado
+	var twist := 0.0
+	var roll := 0.0
+	var head_yaw := 0.0
+	var head_pitch := tired * 0.28 - breath * 0.5
+	if moving and not airborne and _cur_clip != "":
+		var amp := 0.17 if running else 0.11
+		twist = sin(ph) * amp  # ombros contra o quadril
+		roll = cos(ph * 2.0) * (0.05 if running else 0.035)  # peso passando de um pé para o outro
+		pitch += 0.05 if running else 0.0
+		head_yaw = -twist * 0.8  # cabeça fica firme olhando à frente
+		head_pitch += sin(ph * 2.0) * 0.025
+	elif not moving and armed != "gun":
+		# parado: olha em volta devagar, de vez em quando
+		var t := _time * 0.35 + _seed
+		head_yaw = sin(t) * sin(t * 0.37 + 1.3) * 0.55
+		head_pitch += sin(t * 0.8) * 0.06
+		twist = head_yaw * 0.25
+	if armed == "gun":
+		head_yaw = 0.0
+		twist *= 0.3
+	_twist(sk, "Waist", up_axis, twist * 0.5)
+	_twist(sk, "Spine01", up_axis, twist * 0.5)
+	_twist(sk, "Waist", fwd_axis, -pitch * 0.5)
+	_twist(sk, "Spine02", fwd_axis, -pitch * 0.5)
+	_twist(sk, "Spine01", roll_axis, roll)
+	_twist(sk, "Head", up_axis, head_yaw)
+	_twist(sk, "Head", fwd_axis, -head_pitch)
 
 
 ## Gira o osso `bone` para que a reta osso -> filho aponte para `dir` (tudo em espaço do esqueleto).
@@ -229,6 +287,7 @@ func animate(speed: float, delta: float) -> void:
 	if delta <= 0.0:
 		return
 	_time += delta
+	_speed = speed
 	var down: bool = pose == "down"
 	# Morto: cai e fica no chão
 	if down:
@@ -256,9 +315,9 @@ func animate(speed: float, delta: float) -> void:
 		else:
 			play("run", 0.2, 0.0)
 	elif speed > 4.5:
-		play("run", 0.2, clampf(speed / 6.0, 0.75, 1.3))
+		play("run", 0.2, clampf(speed / 6.0, 0.75, 1.3) * (1.0 - 0.2 * tired))
 	elif speed > 0.4:
-		play("walk", 0.2, clampf(speed / 3.2, 0.6, 1.4))
+		play("walk", 0.2, clampf(speed / 3.2, 0.6, 1.4) * (1.0 - 0.25 * tired))
 	else:
 		play("idle", 0.3)
 
