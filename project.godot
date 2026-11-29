@@ -18,6 +18,7 @@ GameSettings="*res://scripts/autoload/game_settings.gd"
 GameManager="*res://scripts/autoload/game_manager.gd"
 ItemDB="*res://scripts/data/item_db.gd"
 CharacterData="*res://scripts/autoload/character_data.gd"
+SaveManager="*res://scripts/autoload/save_manager.gd"
 
 [display]
 

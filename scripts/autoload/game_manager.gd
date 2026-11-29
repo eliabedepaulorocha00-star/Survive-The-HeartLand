@@ -50,6 +50,7 @@ func change_state(new_state: int) -> void:
 		State.IN_GAME:
 			get_tree().paused = false
 		State.PAUSED:
+			SaveManager.save_now()
 			get_tree().paused = true
 		_:
 			pass
@@ -61,6 +62,7 @@ func start_game() -> void:
 
 
 func back_to_menu() -> void:
+	SaveManager.save_now()
 	change_state(State.MAIN_MENU)
 
 

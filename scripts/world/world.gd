@@ -21,16 +21,23 @@ var _sun: DirectionalLight3D
 var _env: Environment
 var _sky_mat: ProceduralSkyMaterial
 var _time_weather
+var _save: Dictionary = {}  # dados do save sendo aplicados (vazio = jogo novo)
 
 
 func _ready() -> void:
 	_build_environment()
 	_build_ground()
 	_build_boundaries()
+	_save = SaveManager.take_pending()
 	_spawn_player()
+	if not _save.is_empty():
+		_apply_player(_save.get("player", {}))
 	_spawn_map()
 	_spawn_hud()
 	_spawn_time_weather()
+	if not _save.is_empty():
+		_apply_time(_save.get("time", {}))
+	SaveManager.world = self
 	GameSettings.changed.connect(_apply_settings)
 	_apply_settings()
 	GameManager.change_state(GameManager.State.IN_GAME)
@@ -42,7 +49,82 @@ func _on_pause_pressed() -> void:
 
 
 func _on_player_died() -> void:
+	SaveManager.delete_save()  # morreu: o save some (a morte é de verdade)
 	GameManager.change_state(GameManager.State.PLAYER_DEAD)
+
+
+func _exit_tree() -> void:
+	if SaveManager.world == self:
+		SaveManager.world = null
+
+
+# --- Save / load ---
+
+func collect_save() -> Dictionary:
+	if _player == null or _player.dead or chunks == null:
+		return {}
+	var p = _player
+	var inv: Array = []
+	for e in p.inventory.entries:
+		inv.append({"uid": int(e["uid"]), "id": str(e["id"]), "n": int(e["n"]), "dur": float(e["dur"]), "mag": int(e.get("mag", 0))})
+	var b = p.body
+	var data := {
+		"player": {
+			"pos": SaveManager.vec(p.global_position), "yaw": p.rig.yaw,
+			"health": p.health, "stamina": p.stamina, "hunger": p.hunger, "thirst": p.thirst,
+			"wetness": p.wetness, "kills": GameManager.kills,
+			"inv": inv, "equipped": p.inventory.equipped_uid, "next_uid": p.inventory._next_uid,
+			"hotbar": p.hotbar,
+			"body": {"wounds": b.wounds, "fractures": b.fractures, "splint": b.splint_timer,
+				"infection": b.infection, "bite": b.bite_timer, "painkiller": b.painkiller_time},
+		},
+		"chunks": chunks.export_state(),
+	}
+	if _time_weather != null:
+		data["time"] = {"hour": _time_weather.hour, "day": _time_weather.day, "weather": _time_weather.weather,
+			"weather_timer": _time_weather._weather_timer}
+	return data
+
+
+func _apply_player(d: Dictionary) -> void:
+	var p = _player
+	p.position = SaveManager.unvec(d.get("pos"))
+	p.rig.yaw = float(d.get("yaw", 0.0))
+	p.health = float(d.get("health", 100.0))
+	p.stamina = float(d.get("stamina", 100.0))
+	p.hunger = float(d.get("hunger", 100.0))
+	p.thirst = float(d.get("thirst", 100.0))
+	p.wetness = float(d.get("wetness", 0.0))
+	GameManager.kills = int(d.get("kills", 0))
+	var inv = p.inventory
+	inv.entries.clear()
+	for e in d.get("inv", []):
+		inv.entries.append({"uid": int(e["uid"]), "id": str(e["id"]), "n": int(e["n"]), "dur": float(e["dur"]), "mag": int(e.get("mag", 0))})
+	inv._next_uid = int(d.get("next_uid", 1))
+	var hb: Array = d.get("hotbar", [])
+	for i in mini(hb.size(), p.hotbar.size()):
+		p.hotbar[i] = int(hb[i])
+	inv.equipped_uid = int(d.get("equipped", 0))
+	inv.changed.emit()
+	var bd: Dictionary = d.get("body", {})
+	var body = p.body
+	body.wounds = bd.get("wounds", [])
+	var fr: Dictionary = bd.get("fractures", {})
+	body.fractures = {"arms": int(fr.get("arms", 0)), "legs": int(fr.get("legs", 0))}
+	var sp: Dictionary = bd.get("splint", {})
+	body.splint_timer = {"arms": float(sp.get("arms", 0.0)), "legs": float(sp.get("legs", 0.0))}
+	body.infection = float(bd.get("infection", 0.0))
+	body.bite_timer = float(bd.get("bite", -1.0))
+	body.painkiller_time = float(bd.get("painkiller", 0.0))
+
+
+func _apply_time(d: Dictionary) -> void:
+	if d.is_empty():
+		return
+	_time_weather.hour = float(d.get("hour", 17.5))
+	_time_weather.day = int(d.get("day", 1))
+	_time_weather._weather_timer = float(d.get("weather_timer", 3.0))
+	_time_weather.set_weather(int(d.get("weather", _time_weather.weather)))
 
 
 # --- Ambiente e luz (entardecer nublado) ---
@@ -162,9 +244,12 @@ func _spawn_map() -> void:
 	chunks = ChunkManagerScript.new()
 	chunks.name = "Chunks"
 	add_child(chunks)
+	if not _save.is_empty():
+		chunks.import_state(_save.get("chunks", {}))
 	chunks.setup(_player)
-	# Dois rastejadores perto do início
-	_add_zombie(Vector3(18.0, 0.2, 18.0), true)
+	# Dois rastejadores perto do início (só em jogo novo)
+	if _save.is_empty():
+		_add_zombie(Vector3(18.0, 0.2, 18.0), true)
 	var hm := HordeScript.new()
 	hm.player = _player
 	add_child(hm)

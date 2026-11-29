@@ -112,11 +112,29 @@ func _build_buttons() -> void:
 	box.add_theme_constant_override("separation", 12)
 	add_child(box)
 
-	_add_button(box, "JOGAR", func(): GameManager.start_game())
+	if SaveManager.has_save():
+		_add_button(box, "CONTINUAR", func(): SaveManager.continue_game())
+		_add_button(box, "NOVO JOGO", func(): _new_game())
+	else:
+		_add_button(box, "JOGAR", func(): GameManager.start_game())
 	_add_button(box, "MULTIPLAYER", func(): _show_toast("Multiplayer: em breve (Fase 8)"))
 	_add_button(box, "CUSTOMIZAR SOBREVIVENTE", func(): add_child(CharacterMenuScript.new()))
 	_add_button(box, "CONFIGURAÇÕES", func(): _open_settings())
 	_add_button(box, "SAIR", func(): get_tree().quit())
+
+
+var _new_game_t: int = -99999
+
+
+## Com save existente, pede um segundo toque para não apagar o progresso sem querer.
+func _new_game() -> void:
+	if Time.get_ticks_msec() - _new_game_t < 4000:
+		SaveManager.delete_save()
+		SaveManager.pending = {}
+		GameManager.start_game()
+		return
+	_new_game_t = Time.get_ticks_msec()
+	_show_toast("Isso apaga o seu save. Toque de novo para começar do zero.")
 
 
 func _add_button(parent: Control, text: String, action: Callable) -> void:

@@ -54,3 +54,4 @@ Plano baseado em `PROMPT_MASTER.md`, adaptado de Unity (C#) para Godot 4 (GDScri
 - [x] Modelos .glb de ~89 itens (comida, bebidas, remédios, ferramentas, armas brancas) em assets/items/props; pistola segue com modelo por código
 - [x] Botões CORRER/PULAR na tela, pulo (barra de fôlego) e hotbar de 5 slots (toque, teclas 1-5)
 - [x] Personagem oficial low-poly (41 ossos) + 14 animações do Manus (assets/hero); mira IK com arma de fogo, guarda/golpe com arma branca
+- [x] Save/load (SaveManager): autosave a cada 45 s, ao pausar e ao sair do app; botão CONTINUAR; morrer apaga o save

@@ -189,8 +189,7 @@ func _update_desired(force: bool) -> void:
 			_unload(k3)
 
 
-func _unload(k: String) -> void:
-	var node: Node3D = _loaded[k]
+func _snapshot(node: Node3D) -> Dictionary:
 	var st := {"cont": {}, "pick": [], "zom": 0}
 	for ch in node.get_children():
 		if ch.has_meta("idx") and ch.get("opened") == true:
@@ -199,9 +198,48 @@ func _unload(k: String) -> void:
 			st["pick"].append({"id": ch.item_id, "n": ch.count, "dur": ch.durability, "pos": ch.position})
 		elif ch.is_in_group("zombies") and ch.state != ch.State.DEAD:
 			st["zom"] = int(st["zom"]) + 1
-	_state[k] = st
+	return st
+
+
+func _unload(k: String) -> void:
+	var node: Node3D = _loaded[k]
+	_state[k] = _snapshot(node)
 	_loaded.erase(k)
 	node.queue_free()
+
+
+## Estado de todos os chunks já visitados, pronto para virar JSON.
+func export_state() -> Dictionary:
+	var out := {}
+	for k in _state:
+		out[k] = _state[k]
+	for k in _loaded:
+		out[k] = _snapshot(_loaded[k])
+	var res := {}
+	for k in out:
+		var st: Dictionary = out[k]
+		var cont := {}
+		for idx in st["cont"]:
+			cont[str(idx)] = st["cont"][idx]
+		var picks := []
+		for p in st["pick"]:
+			picks.append({"id": p["id"], "n": p["n"], "dur": p["dur"], "pos": [p["pos"].x, p["pos"].y, p["pos"].z]})
+		res[k] = {"cont": cont, "pick": picks, "zom": st["zom"]}
+	return res
+
+
+func import_state(data: Dictionary) -> void:
+	_state.clear()
+	for k in data:
+		var st: Dictionary = data[k]
+		var cont := {}
+		for idx in st.get("cont", {}):
+			cont[int(idx)] = st["cont"][idx]
+		var picks := []
+		for p in st.get("pick", []):
+			var a: Array = p["pos"]
+			picks.append({"id": str(p["id"]), "n": int(p["n"]), "dur": float(p["dur"]), "pos": Vector3(a[0], a[1], a[2])})
+		_state[k] = {"cont": cont, "pick": picks, "zom": int(st.get("zom", 0))}
 
 
 # --- Montagem em etapas ---

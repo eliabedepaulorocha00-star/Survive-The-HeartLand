@@ -29,7 +29,7 @@ Engine: Godot 4.3 (os prompts pedem Unity/C#; tudo foi adaptado).
 | 28 | Skills | ❌ | XP por prática, livros |
 | 29 | Multiplayer | ❌ | Netcode |
 | 30 | VOIP / rádio | ❌ | Chat, voz, walkie-talkie |
-| 31 | Save/load | ❌ | Salvar jogador e mundo |
+| 31 | Save/load | ✅ | Slot único criptografado, autosave 45 s; falta carros/construções (não existem ainda) |
 | 32 | Áudio | ❌ | Nenhum som ainda; trilha adaptativa; passos por superfície |
 | 33 | Meta-eventos | ❌ | Tiros distantes, alarmes, helicóptero |
 | 34 | Otimização | 🟡 | Pooling (balas, sangue, zumbis), LOD |
