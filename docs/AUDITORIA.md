@@ -1,0 +1,53 @@
+# Auditoria dos 35 prompts × jogo atual
+
+Legenda: ✅ feito · 🟡 parcial / fraco · ❌ não feito.
+Engine: Godot 4.3 (os prompts pedem Unity/C#; tudo foi adaptado).
+
+| # | Prompt | Estado | O que falta |
+|---|---|---|---|
+| 1–7 | Arte conceitual | ✅ referências em `art/reference` | Só referência |
+| 8 | GameManager / estados | ✅ | Descartar assets entre cenas (revisar) |
+| 9 | Câmera 1ª/3ª | ✅ | Jumpscare shake |
+| 10 | Touch contextual | ✅ | Aceleração do olhar ajustável |
+| 11 | Postura e stamina | ✅ | Golpe pesado gastar mais, pular cerca |
+| 12 | Chunks | 🟡 3×3 chunks | Impostors (billboards) no horizonte, medir RAM no celular |
+| 13 | Dia/noite e clima | ✅ | Roupa molhada dar frio (hoje só cansa) |
+| 14 | Interior | ❌ | IndoorDetector, exposição ocular, abafar som, occlusion |
+| 15 | Corte de água/luz | ❌ | Torneiras/geladeiras, dia do colapso, gerador, barril de chuva, ferver rio |
+| 16 | Menu atmosférico | 🟡 | Cena 3D (cabana, poeira, zumbis na névoa), fonte stencil, som de clique |
+| 17 | Configurações | ✅ | SSAO/reflexos indisponíveis no renderizador Compatibility |
+| 18 | Servidores | ❌ | Tela de criar partida com regras sandbox (população, comportamento, loot, fome/sede) |
+| 19 | 60+ itens | ✅ (90) | Comida estragar |
+| 20 | Inventário/loot | ✅ | — |
+| 21 | Saúde e moodles | 🟡 | Moodles de Cansaço, Pânico, Frio/Calor |
+| 22 | Crafting | 🟡 | Fogueira, estações, pregos no taco, rasgar roupa |
+| 23 | IA sensorial | ✅ | Alarmes de carro, janelas quebrando |
+| 24 | Hordas | 🟡 | Instancing / IA a 2 Hz longe (otimização) |
+| 25 | Combate | ✅ | Equilíbrio no celular |
+| 26 | Barricadas/construção | ❌ | Barricar portas/janelas, paredes, portões, coletor de chuva, fogueira, prévia holográfica |
+| 27 | Veículos | ❌ | Controlador, peças, hotwire, atropelar |
+| 28 | Skills | ❌ | XP por prática, livros |
+| 29 | Multiplayer | ❌ | Netcode |
+| 30 | VOIP / rádio | ❌ | Chat, voz, walkie-talkie |
+| 31 | Save/load | ❌ | Salvar jogador e mundo |
+| 32 | Áudio | ❌ | Nenhum som ainda; trilha adaptativa; passos por superfície |
+| 33 | Meta-eventos | ❌ | Tiros distantes, alarmes, helicóptero |
+| 34 | Otimização | 🟡 | Pooling (balas, sangue, zumbis), LOD |
+| 35 | Build / anti-cheat | 🟡 | APK automático ✅; assinatura/anti-cheat ❌ |
+
+## Fora dos prompts, mas pendente
+- Zumbis com modelo e animações próprios (hoje usam o boneco de caixas) — esperando Mixamo
+- Roupas do personagem oficial (esperando os GLBs)
+- Mouse no Android (esperando print do diagnóstico)
+- Trocar Spiffo / nome (ver `docs/ASSETS.md`)
+
+## Ordem proposta (o que se sente primeiro no celular)
+1. **Save/load** (31) — sem isso não dá para jogar por horas
+2. **Áudio** (32) — passos, tiros, zumbis, chuva, música (precisa de sons CC0)
+3. **Zumbis melhores** (Mixamo) e roupas do personagem
+4. **Barricadas e construção** (26) + fogueira (22)
+5. **Interior** (14) + **corte de água/luz** (15) — dá o clima de sobrevivência
+6. **Menu 3D** (16) e **criar partida** (18)
+7. **Veículos** (27), **skills** (28), **eventos/helicóptero** (33)
+8. **Otimização** (34) em paralelo, medindo no celular
+9. **Multiplayer, voz, anti-cheat** (29, 30, 35) por último
