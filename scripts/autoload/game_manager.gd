@@ -22,6 +22,26 @@ var rain_amount: float = 0.0
 var weather_name: String = "Nublado"
 var clock_text: String = ""
 
+# Serviços públicos: a rede elétrica e a água caem em dias sorteados a cada jogo novo
+signal utilities_changed
+var power_on: bool = true
+var water_on: bool = true
+var power_off_day: int = 5
+var water_off_day: int = 3
+var drained_taps: Dictionary = {}  # torneiras que já cuspiram o resto de água (chave = posição)
+
+# Atmosfera interna (indoor.gd): 0 = ao ar livre, 1 = dentro de casa
+var indoor_k: float = 0.0
+var eye_exposure: float = 1.0  # adaptação dos olhos ao entrar/sair de ambientes escuros
+
+
+func roll_utilities() -> void:
+	water_off_day = randi_range(2, 4)
+	power_off_day = randi_range(4, 7)
+	power_on = true
+	water_on = true
+	drained_taps.clear()
+
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS

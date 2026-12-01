@@ -7,11 +7,13 @@ extends StaticBody3D
 const KINDS := {
 	"barricade": {"name": "Barricada de tábuas", "cost": [["plank", 2], ["nails", 3]], "needs": ["hammer"], "hp": 160.0, "size": Vector3(2.2, 1.5, 0.22), "blocks": true},
 	"wall": {"name": "Parede de madeira", "cost": [["plank", 4], ["nails", 6]], "needs": ["hammer"], "hp": 320.0, "size": Vector3(3.0, 2.4, 0.24), "blocks": true},
+	"rain_barrel": {"name": "Coletor de chuva", "cost": [["plank", 3], ["nails", 4]], "needs": ["hammer"], "hp": 90.0, "size": Vector3(0.9, 1.1, 0.9), "blocks": true},
 	"campfire": {"name": "Fogueira", "cost": [["plank", 2]], "needs": ["lighter|matches"], "hp": 40.0, "size": Vector3(0.9, 0.5, 0.9), "blocks": false},
 }
 const FUEL_START := 360.0  # segundos
 const FUEL_PER_PLANK := 180.0
 const FUEL_MAX := 900.0
+const BARREL_MAX := 10.0  # garrafas de água
 
 var kind: String = "barricade"
 var hp: float = 100.0
@@ -39,6 +41,21 @@ static func make_visual(k: String) -> Node3D:
 				_box(root, Vector3(3.0, 0.3, 0.1), Vector3(0, 0.15 + i * 0.3, 0.0), wood if i % 2 == 0 else dark)
 			for sx in [-1.35, 0.0, 1.35]:
 				_box(root, Vector3(0.16, 2.4, 0.16), Vector3(sx, 1.2, -0.08), dark)
+		"rain_barrel":
+			var bar := MeshInstance3D.new()
+			var cyl := CylinderMesh.new()
+			cyl.top_radius = 0.42
+			cyl.bottom_radius = 0.4
+			cyl.height = 1.0
+			bar.mesh = cyl
+			var bm2 := StandardMaterial3D.new()
+			bm2.albedo_color = Color(0.32, 0.36, 0.40)
+			bm2.roughness = 0.6
+			bar.material_override = bm2
+			bar.position = Vector3(0, 0.5, 0)
+			root.add_child(bar)
+			for hy in [0.25, 0.75]:
+				_box(root, Vector3(0.86, 0.05, 0.86), Vector3(0, hy, 0), Color(0.2, 0.2, 0.22))
 		"campfire":
 			for i in 8:
 				var a := TAU * i / 8.0
@@ -82,7 +99,10 @@ func setup(k: String, health: float = -1.0, fuel_left: float = -1.0) -> void:
 	var d: Dictionary = KINDS[k]
 	hp = float(d["hp"]) if health < 0.0 else health
 	blocks = bool(d["blocks"])
-	fuel = FUEL_START if fuel_left < 0.0 else fuel_left
+	if fuel_left >= 0.0:
+		fuel = fuel_left
+	else:
+		fuel = FUEL_START if k == "campfire" else 0.0
 
 
 func _ready() -> void:
@@ -105,6 +125,37 @@ func _ready() -> void:
 	if kind == "campfire":
 		add_to_group("fires")
 		_build_flames()
+	elif kind == "rain_barrel":
+		_build_water()
+
+
+var _water: MeshInstance3D
+var _roof_t: float = 0.0
+var _open_sky: bool = true
+
+
+func _build_water() -> void:
+	_water = MeshInstance3D.new()
+	var cm := CylinderMesh.new()
+	cm.top_radius = 0.38
+	cm.bottom_radius = 0.38
+	cm.height = 0.05
+	_water.mesh = cm
+	var m := StandardMaterial3D.new()
+	m.albedo_color = Color(0.25, 0.45, 0.65, 0.85)
+	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	m.roughness = 0.1
+	m.metallic = 0.3
+	_water.material_override = m
+	add_child(_water)
+	_update_water()
+
+
+func _update_water() -> void:
+	if _water == null:
+		return
+	_water.visible = fuel > 0.1
+	_water.position = Vector3(0, 0.1 + 0.8 * (fuel / BARREL_MAX), 0)
 
 
 func _build_flames() -> void:
@@ -139,6 +190,9 @@ func lit() -> bool:
 
 
 func _process(delta: float) -> void:
+	if kind == "rain_barrel":
+		_process_barrel(delta)
+		return
 	if kind != "campfire":
 		return
 	_t += delta
@@ -164,6 +218,18 @@ func _process(delta: float) -> void:
 			p.wetness = maxf(0.0, p.wetness - 0.04 * delta)
 
 
+func _process_barrel(delta: float) -> void:
+	_roof_t -= delta
+	if _roof_t <= 0.0:
+		_roof_t = 1.5
+		var from := global_position + Vector3(0, 1.3, 0)
+		var q := PhysicsRayQueryParameters3D.create(from, from + Vector3(0, 14, 0), 1 | 8)
+		_open_sky = get_world_3d().direct_space_state.intersect_ray(q).is_empty()
+	if _open_sky and GameManager.rain_amount > 0.1 and fuel < BARREL_MAX:
+		fuel = minf(BARREL_MAX, fuel + GameManager.rain_amount * delta / 25.0)  # ~1 garrafa a cada 25 s de chuva
+		_update_water()
+
+
 ## Dano de zumbis (e de qualquer coisa). Devolve true se a estrutura quebrou.
 func damage(amount: float) -> bool:
 	hp -= amount
@@ -180,6 +246,23 @@ func title() -> String:
 
 ## Ação do jogador (botão AÇÃO perto). Fogueira: coloca tábua como combustível. Resto: desmonta.
 func interact(player) -> void:
+	if kind == "rain_barrel":
+		var bottles := int(floor(fuel))
+		if bottles <= 0:
+			GameManager.notify("O coletor está vazio. Ele enche quando chove.")
+		elif player.inventory.count("bottle_empty") <= 0:
+			GameManager.notify("Coletor: %d garrafa(s) de água da chuva. Traga garrafas vazias." % bottles)
+		else:
+			player.inventory.consume_one("bottle_empty")
+			if player.inventory.add("dirty_water", 1) <= 0:
+				player.inventory.add("bottle_empty", 1)
+				GameManager.notify("Mochila pesada demais.")
+				return
+			fuel -= 1.0
+			_update_water()
+			AudioManager.play("pickup", -6.0, 0.55)
+			GameManager.notify("Encheu uma garrafa de água da chuva. Ferva antes de beber.")
+		return
 	if kind == "campfire":
 		if player.inventory.count("plank") > 0 and fuel < FUEL_MAX:
 			player.inventory.consume_one("plank")

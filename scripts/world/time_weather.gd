@@ -79,7 +79,26 @@ func _process(delta: float) -> void:
 	_update_thunder(delta)
 	_update_sky()
 	_update_rain()
+	_update_utilities(true)
 	_update_clock_text()
+
+
+## A rede elétrica cai às 6h do dia sorteado; a água, às 8h. `announce` = avisa o jogador na hora da queda.
+func _update_utilities(announce: bool) -> void:
+	var power := not (day > GameManager.power_off_day or (day == GameManager.power_off_day and hour >= 6.0))
+	var water := not (day > GameManager.water_off_day or (day == GameManager.water_off_day and hour >= 8.0))
+	if power == GameManager.power_on and water == GameManager.water_on:
+		return
+	var lost_power: bool = GameManager.power_on and not power
+	var lost_water: bool = GameManager.water_on and not water
+	GameManager.power_on = power
+	GameManager.water_on = water
+	GameManager.utilities_changed.emit()
+	if announce:
+		if lost_power:
+			GameManager.notify("A rede elétrica caiu. As luzes se apagaram.")
+		if lost_water:
+			GameManager.notify("A água parou de correr nas torneiras.")
 
 
 func _tick_day() -> void:
@@ -183,9 +202,10 @@ func _update_sky() -> void:
 	_sun.light_energy = float(s["sun_energy"]) * (1.0 - 0.65 * _cloud) + _flash * 2.5
 
 	_env.ambient_light_color = top.lerp(horizon, 0.5).lightened(0.15)
-	_env.ambient_light_energy = float(s["ambient"]) * (1.0 - 0.15 * _cloud) + _flash * 1.5
+	_env.ambient_light_energy = (float(s["ambient"]) * (1.0 - 0.15 * _cloud) + _flash * 1.5) * lerpf(1.0, 0.5, GameManager.indoor_k)
+	_env.tonemap_exposure = GameManager.eye_exposure
 	_env.fog_light_color = (s["fog"] as Color).lerp(overcast, _cloud * 0.5)
-	_env.fog_density = _fog
+	_env.fog_density = _fog * (1.0 - 0.9 * GameManager.indoor_k)
 
 	# Publica fatores para zumbis e jogador
 	GameManager.visibility_factor = _vis * lerpf(0.55, 1.0, light_level)
@@ -199,7 +219,12 @@ func _update_clock_text() -> void:
 	if minute_of_day == _last_minute:
 		return
 	_last_minute = minute_of_day
-	GameManager.clock_text = "Dia %d  %02d:%02d  -  %s" % [day, int(hour), int(fmod(hour, 1.0) * 60.0), GameManager.weather_name]
+	var extra := ""
+	if not GameManager.power_on:
+		extra += "  |  sem luz"
+	if not GameManager.water_on:
+		extra += "  |  sem água"
+	GameManager.clock_text = "Dia %d  %02d:%02d  -  %s%s" % [day, int(hour), int(fmod(hour, 1.0) * 60.0), GameManager.weather_name, extra]
 
 
 # --- Chuva ---

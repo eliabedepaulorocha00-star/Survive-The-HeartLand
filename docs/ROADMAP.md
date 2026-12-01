@@ -57,3 +57,4 @@ Plano baseado em `PROMPT_MASTER.md`, adaptado de Unity (C#) para Godot 4 (GDScri
 - [x] Save/load (SaveManager): autosave a cada 45 s, ao pausar e ao sair do app; botão CONTINUAR; morrer apaga o save
 - [x] Áudio (AudioManager): sons sintetizados por código, música adaptativa, passos por superfície
 - [x] Construção: barricada, parede, fogueira (mochila > Crafting > Construir); zumbis quebram; entra no save
+- [x] Interior e serviços: queda de luz e água em dias sorteados, torneiras, coletor de chuva, lanterna com pilha, telhado detectado, olhos se adaptam, som abafado

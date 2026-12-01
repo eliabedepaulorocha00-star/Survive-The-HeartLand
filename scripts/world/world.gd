@@ -11,6 +11,8 @@ const HudScript = preload("res://scripts/ui/hud.gd")
 const ContainerScript = preload("res://scripts/world/container.gd")
 const GroundItemScript = preload("res://scripts/world/ground_item.gd")
 const TimeWeatherScript = preload("res://scripts/world/time_weather.gd")
+const UtilitiesScript = preload("res://scripts/world/utilities.gd")
+const IndoorScript = preload("res://scripts/world/indoor.gd")
 
 const WORLD_LIMIT := 348.0
 const PLAYER_START := Vector3(0.0, 0.2, 14.0)
@@ -29,6 +31,10 @@ func _ready() -> void:
 	_build_ground()
 	_build_boundaries()
 	_save = SaveManager.take_pending()
+	if _save.is_empty():
+		GameManager.roll_utilities()
+	else:
+		_apply_utilities(_save.get("util", {}))
 	_spawn_player()
 	if not _save.is_empty():
 		_apply_player(_save.get("player", {}))
@@ -39,6 +45,10 @@ func _ready() -> void:
 		_apply_time(_save.get("time", {}))
 	if not _save.is_empty():
 		_apply_structures(_save.get("structures", []))
+	add_child(UtilitiesScript.new())
+	var indoor = IndoorScript.new()
+	indoor.player = _player
+	add_child(indoor)
 	SaveManager.world = self
 	GameSettings.changed.connect(_apply_settings)
 	_apply_settings()
@@ -86,6 +96,7 @@ func collect_save() -> Dictionary:
 	for st in get_tree().get_nodes_in_group("structures"):
 		sts.append(st.save_data())
 	data["structures"] = sts
+	data["util"] = {"pod": GameManager.power_off_day, "wod": GameManager.water_off_day, "taps": GameManager.drained_taps.keys()}
 	if _time_weather != null:
 		data["time"] = {"hour": _time_weather.hour, "day": _time_weather.day, "weather": _time_weather.weather,
 			"weather_timer": _time_weather._weather_timer}
@@ -124,6 +135,14 @@ func _apply_player(d: Dictionary) -> void:
 	body.painkiller_time = float(bd.get("painkiller", 0.0))
 
 
+func _apply_utilities(d: Dictionary) -> void:
+	GameManager.power_off_day = int(d.get("pod", 5))
+	GameManager.water_off_day = int(d.get("wod", 3))
+	GameManager.drained_taps.clear()
+	for k in d.get("taps", []):
+		GameManager.drained_taps[str(k)] = true
+
+
 func _apply_structures(list: Array) -> void:
 	var StructureScript = preload("res://scripts/world/structure.gd")
 	for d in list:
@@ -143,6 +162,7 @@ func _apply_time(d: Dictionary) -> void:
 	_time_weather.day = int(d.get("day", 1))
 	_time_weather._weather_timer = float(d.get("weather_timer", 3.0))
 	_time_weather.set_weather(int(d.get("weather", _time_weather.weather)))
+	_time_weather._update_utilities(false)
 
 
 # --- Ambiente e luz (entardecer nublado) ---

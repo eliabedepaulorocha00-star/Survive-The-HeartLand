@@ -21,6 +21,8 @@ var _tension: float = 0.0
 var _tension_target: float = 0.0
 var _scan_t: float = 0.0
 var _rng := RandomNumberGenerator.new()
+var _lowpass: AudioEffectLowPassFilter
+var _reverb: AudioEffectReverb
 
 
 func _ready() -> void:
@@ -37,6 +39,14 @@ func _ready() -> void:
 		q.max_distance = 90.0
 		add_child(q)
 		_p3d.append(q)
+	_lowpass = AudioEffectLowPassFilter.new()
+	_lowpass.cutoff_hz = 20500.0
+	_reverb = AudioEffectReverb.new()
+	_reverb.room_size = 0.35
+	_reverb.wet = 0.0
+	_reverb.dry = 1.0
+	AudioServer.add_bus_effect(0, _lowpass)
+	AudioServer.add_bus_effect(0, _reverb)
 	_rain = _loop_player("rain", -80.0)
 	_wind = _loop_player("wind", -80.0)
 	_calm = _loop_player("music_calm", -80.0)
@@ -87,6 +97,10 @@ func _process(delta: float) -> void:
 	var player = get_tree().get_first_node_in_group("player") if ingame else null
 	if player != null:
 		sheltered = bool(player.sheltered)
+	# Dentro de casa o som fica abafado e com um eco curto
+	var k: float = GameManager.indoor_k if ingame else 0.0
+	_lowpass.cutoff_hz = lerpf(20500.0, 3200.0, k)
+	_reverb.wet = lerpf(0.0, 0.18, k)
 	# chuva e vento (mais baixos dentro de casa)
 	var rain_db := -80.0
 	if ingame and GameManager.rain_amount > 0.02:

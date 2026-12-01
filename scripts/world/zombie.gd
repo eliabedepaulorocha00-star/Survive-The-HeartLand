@@ -192,6 +192,8 @@ func _perceive(dist: float, to_player: Vector3) -> void:
 
 	# Audição: os passos dentro do alcance chamam atenção (muito perto = já vira perseguição)
 	var radius: float = _player.noise_radius
+	if dist < radius and not _has_line_of_sight():
+		radius *= 0.55  # parede no meio abafa o barulho
 	if dist < radius:
 		if dist < radius * 0.6 or state == State.CHASE:
 			_aggro()

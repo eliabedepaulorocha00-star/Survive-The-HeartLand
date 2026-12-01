@@ -57,6 +57,8 @@ var exhausted: bool = false
 var crouching: bool = false
 var sprinting: bool = false
 var builder  # modo de construção (builder.gd)
+var flashlight_on: bool = false
+var _flash_light: SpotLight3D
 var hotbar: Array = [0, 0, 0, 0, 0]  # uids dos itens nos slots
 var dead: bool = false
 var noise_radius: float = 2.0  # raio em que os zumbis "ouvem" o jogador
@@ -175,6 +177,53 @@ func _on_bag() -> void:
 	inventory_requested.emit()
 
 
+func _toggle_flashlight(e: Dictionary) -> void:
+	if not flashlight_on and float(e["dur"]) <= 0.0:
+		GameManager.notify("A lanterna está sem carga. Use uma pilha.")
+		return
+	_set_flashlight(not flashlight_on)
+
+
+func _set_flashlight(on: bool) -> void:
+	flashlight_on = on
+	if _flash_light == null:
+		_flash_light = SpotLight3D.new()
+		_flash_light.spot_range = 26.0
+		_flash_light.spot_angle = 34.0
+		_flash_light.spot_attenuation = 0.6
+		_flash_light.light_energy = 4.0
+		_flash_light.light_color = Color(1.0, 0.96, 0.82)
+		rig.camera.add_child(_flash_light)
+	_flash_light.visible = on
+	AudioManager.play("click", -4.0, 0.8 if on else 0.6)
+
+
+func _recharge_flashlight() -> void:
+	for e in inventory.entries:
+		if str(e["id"]) == "flashlight":
+			if float(e["dur"]) >= ItemDB.max_durability_of("flashlight") - 1.0:
+				GameManager.notify("A lanterna já está carregada.")
+				return
+			inventory.consume_one("battery")
+			e["dur"] = ItemDB.max_durability_of("flashlight")
+			inventory.changed.emit()
+			AudioManager.play("reload", -8.0, 1.3)
+			GameManager.notify("Lanterna recarregada.")
+			return
+	GameManager.notify("Você precisa de uma lanterna para usar a pilha.")
+
+
+func _drain_flashlight(delta: float) -> void:
+	for e in inventory.entries:
+		if str(e["id"]) == "flashlight":
+			e["dur"] = maxf(0.0, float(e["dur"]) - delta)
+			if float(e["dur"]) <= 0.0:
+				_set_flashlight(false)
+				GameManager.notify("A pilha da lanterna acabou.")
+			return
+	_set_flashlight(false)  # largou/perdeu a lanterna
+
+
 func start_build(k: String) -> bool:
 	return builder.start(k)
 
@@ -189,7 +238,7 @@ func try_jump() -> void:
 
 
 func _hotbar_usable(id: String) -> bool:
-	if ItemDB.is_weapon(id):
+	if ItemDB.is_weapon(id) or id == "flashlight":
 		return true
 	var d := ItemDB.get_item(id)
 	for k in ["food", "water", "heal", "stop_bleed", "disinfect", "painkill", "antibiotic", "splint", "suture"]:
@@ -324,6 +373,8 @@ func _physics_process(delta: float) -> void:
 	_update_exposure(delta)
 	_update_needs(delta)
 	_footsteps(delta, moving)
+	if flashlight_on:
+		_drain_flashlight(delta)
 
 	# Movimento relativo à direção da câmera
 	var yaw_basis := Basis(Vector3.UP, rig.yaw)
@@ -411,7 +462,7 @@ func _update_exposure(delta: float) -> void:
 	if _shelter_timer <= 0.0:
 		_shelter_timer = 0.25
 		var from := global_position + Vector3(0.0, 1.8, 0.0)
-		var query := PhysicsRayQueryParameters3D.create(from, from + Vector3(0.0, 12.0, 0.0), 1)
+		var query := PhysicsRayQueryParameters3D.create(from, from + Vector3(0.0, 12.0, 0.0), 1 | 8)
 		sheltered = not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 	if GameManager.rain_amount > 0.1 and not sheltered:
 		wetness += 0.012 * GameManager.rain_amount * delta
@@ -480,6 +531,13 @@ func _update_target() -> void:
 		return
 	if controls != null:
 		controls.build_mode = false
+	for fa in get_tree().get_nodes_in_group("faucets"):
+		var off4: Vector3 = fa.global_position - global_position
+		off4.y = 0.0
+		var d4: float = off4.length()
+		if d4 < fa.REACH and d4 < best:
+			best = d4
+			_target = fa
 	for st in get_tree().get_nodes_in_group("structures"):
 		var off2: Vector3 = st.global_position - global_position
 		off2.y = 0.0
@@ -494,10 +552,19 @@ func _update_target() -> void:
 		hint_text = ""
 		if controls != null:
 			controls.action_label = "AÇÃO"
-	elif _target.is_in_group("structures"):
-		hint_text = "%s - toque em %s" % [_target.title(), "ABASTECER" if _target.kind == "campfire" else "DESMONTAR"]
+	elif _target.is_in_group("faucets"):
+		hint_text = "%s - toque em USAR" % _target.title()
 		if controls != null:
-			controls.action_label = "ABASTECER" if _target.kind == "campfire" else "DESMONTAR"
+			controls.action_label = "USAR"
+	elif _target.is_in_group("structures"):
+		var lbl := "DESMONTAR"
+		if _target.kind == "campfire":
+			lbl = "ABASTECER"
+		elif _target.kind == "rain_barrel":
+			lbl = "COLETAR"
+		hint_text = "%s - toque em %s" % [_target.title(), lbl]
+		if controls != null:
+			controls.action_label = lbl
 	elif _target.is_in_group("containers"):
 		hint_text = "%s - toque em ABRIR" % _target.title
 		if controls != null:
@@ -518,7 +585,7 @@ func _interact() -> void:
 		GameManager.notify("Nada para usar aqui")
 	elif _target.is_in_group("containers"):
 		container_opened.emit(_target)
-	elif _target.is_in_group("structures"):
+	elif _target.is_in_group("structures") or _target.is_in_group("faucets"):
 		_target.interact(self)
 	else:
 		_pickup(_target)
@@ -574,6 +641,12 @@ func use_item(uid: int) -> void:
 	var nm: String = ItemDB.name_of(id)
 	if ItemDB.is_weapon(id):
 		equip_item(uid)
+		return
+	if id == "flashlight":
+		_toggle_flashlight(e)
+		return
+	if id == "battery":
+		_recharge_flashlight()
 		return
 	var data := ItemDB.get_item(id)
 	var food := float(data.get("food", 0.0))

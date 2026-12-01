@@ -476,8 +476,8 @@ func _build_medical() -> void:
 
 
 func _build_tools() -> void:
-	_add("flashlight", "Lanterna", "tool", 0.3, {"dismantle": [["battery", 1]], "needs": "screwdriver", "desc": "Ilumina a noite (em breve)."})
-	_add("battery", "Pilha", "tool", 0.03, {"desc": "Energia para lanternas e rádios."})
+	_add("flashlight", "Lanterna", "tool", 0.3, {"dur": 900.0, "dismantle": [["battery", 1]], "needs": "screwdriver", "desc": "Toque em USAR para ligar e desligar. A carga dura uns 15 min; uma pilha recarrega."})
+	_add("battery", "Pilha", "tool", 0.03, {"desc": "Toque em USAR para recarregar a lanterna."})
 	_add("lighter", "Isqueiro", "tool", 0.05, {"desc": "Acende fogueiras (crafting, parte 2)."})
 	_add("matches", "Fósforos", "tool", 0.02, {"desc": "Acendem fogueiras (crafting, parte 2)."})
 	_add("rope", "Corda", "tool", 0.5, {"desc": "Útil em armadilhas e construção."})

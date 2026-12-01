@@ -4,6 +4,7 @@ extends RefCounted
 ## colisão fica num único corpo estático: isso mantém a contagem de draw calls baixa no celular.
 ## Convenção dos prédios: origem no centro do terreno, porta na frente (+Z local).
 
+const FaucetScript = preload("res://scripts/world/faucet.gd")
 const HOUSE_WALLS := [
 	Color(0.78, 0.76, 0.70), Color(0.72, 0.68, 0.58), Color(0.60, 0.68, 0.74),
 	Color(0.62, 0.72, 0.62), Color(0.85, 0.84, 0.80), Color(0.55, 0.40, 0.30),
@@ -24,6 +25,7 @@ var on_container: Callable  # (title, table, pos, reach)
 var on_pickup: Callable  # (id, n, pos)
 
 var _batches: Dictionary = {}
+var roof_body: StaticBody3D
 var _mats: Dictionary = {}
 var _shapes: Dictionary = {}
 var _arrays: Dictionary = {}
@@ -35,6 +37,11 @@ func begin(chunk_node: Node3D) -> void:
 	body = StaticBody3D.new()
 	body.collision_layer = 1
 	chunk.add_child(body)
+	# Telhados ficam numa camada própria (8): só servem para saber se o jogador está sob teto
+	roof_body = StaticBody3D.new()
+	roof_body.collision_layer = 8
+	roof_body.collision_mask = 0
+	chunk.add_child(roof_body)
 
 
 ## Cria as malhas fundidas do chunk. Chamar uma vez, depois de montar tudo.
@@ -159,8 +166,20 @@ func lamp(xf: Transform3D, local_pos: Vector3, energy: float = 1.3, range_m: flo
 	l.distance_fade_enabled = true
 	l.distance_fade_begin = 45.0
 	l.distance_fade_length = 25.0
+	l.add_to_group("power_lamps")
+	l.visible = GameManager.power_on
 	chunk.add_child(l)
 	l.position = xf * local_pos
+
+
+func sink(xf: Transform3D, local_pos: Vector3) -> void:
+	# bancada com pia e torneira
+	box(xf, Vector3(1.0, 0.85, 0.55), local_pos + Vector3(0.0, 0.425, 0.0), Color(0.80, 0.80, 0.78))
+	box(xf, Vector3(0.55, 0.05, 0.38), local_pos + Vector3(0.0, 0.87, 0.0), Color(0.55, 0.58, 0.62), false)
+	box(xf, Vector3(0.05, 0.22, 0.05), local_pos + Vector3(0.0, 1.0, -0.2), Color(0.7, 0.72, 0.75), false)
+	var f = FaucetScript.new()
+	chunk.add_child(f)
+	f.position = xf * (local_pos + Vector3(0.0, 0.9, 0.0))
 
 
 func sign_text(xf: Transform3D, local_pos: Vector3, text: String, color: Color = Color(0.95, 0.9, 0.7)) -> void:
@@ -246,18 +265,30 @@ func boards(xf: Transform3D, pos: Vector3) -> void:
 		box(xf, Vector3(1.4, 0.16, 0.06), pos + Vector3(0.0, -0.3 + float(i) * 0.3, 0.0), WOOD, false, Vector3(0.0, 0.0, a))
 
 
+func _roof_collider(xf: Transform3D, size: Vector3, pos: Vector3, rot_deg: Vector3 = Vector3.ZERO) -> void:
+	var cs := CollisionShape3D.new()
+	var sh := BoxShape3D.new()
+	sh.size = size
+	cs.shape = sh
+	cs.transform = _xf(xf, pos, rot_deg)
+	roof_body.add_child(cs)
+
+
 func gable_roof(xf: Transform3D, w: float, d: float, h: float, color: Color, wall: Color) -> void:
 	var half := d * 0.5
 	var rise := half * tan(deg_to_rad(28.0))
 	var slab := half / cos(deg_to_rad(28.0)) + 0.4
 	box(xf, Vector3(w + 0.8, 0.2, slab), Vector3(0.0, h + rise * 0.5 + 0.1, half * 0.5), color, false, Vector3(28.0, 0.0, 0.0))
 	box(xf, Vector3(w + 0.8, 0.2, slab), Vector3(0.0, h + rise * 0.5 + 0.1, -half * 0.5), color, false, Vector3(-28.0, 0.0, 0.0))
+	_roof_collider(xf, Vector3(w + 0.8, 0.2, slab), Vector3(0.0, h + rise * 0.5 + 0.1, half * 0.5), Vector3(28.0, 0.0, 0.0))
+	_roof_collider(xf, Vector3(w + 0.8, 0.2, slab), Vector3(0.0, h + rise * 0.5 + 0.1, -half * 0.5), Vector3(-28.0, 0.0, 0.0))
 	for sx in [-1.0, 1.0]:
 		prism(xf, Vector3(d, rise, 0.3), Vector3(sx * (w * 0.5 - 0.05), h + rise * 0.5, 0.0), wall, Vector3(0.0, 90.0, 0.0))
 
 
 func flat_roof(xf: Transform3D, w: float, d: float, h: float, color: Color) -> void:
 	box(xf, Vector3(w + 0.4, 0.3, d + 0.4), Vector3(0.0, h + 0.15, 0.0), color, false)
+	_roof_collider(xf, Vector3(w + 0.4, 0.3, d + 0.4), Vector3(0.0, h + 0.15, 0.0))
 	box(xf, Vector3(w + 0.4, 0.5, 0.2), Vector3(0.0, h + 0.55, d * 0.5 + 0.2), color.lightened(0.1), false)
 
 
@@ -277,6 +308,7 @@ func house(xf: Transform3D, w: float = 0.0, d: float = 0.0, wall_override: Color
 	gable_roof(xf, w, d, 3.0, _pick(ROOFS), wall)
 	furniture(xf, Vector3(1.6, 0.8, 0.8), Vector3(-w * 0.25, 0.0, -d * 0.5 + 0.7), Color(0.40, 0.30, 0.20))
 	container(xf, "Armário da cozinha", "kitchen", Vector3(-w * 0.25, 0.8, -d * 0.5 + 0.7))
+	sink(xf, Vector3(-w * 0.25 + 1.5, 0.0, -d * 0.5 + 0.5))
 	furniture(xf, Vector3(0.8, 0.8, 0.8), Vector3(w * 0.3, 0.0, -d * 0.5 + 0.7), Color(0.45, 0.32, 0.22))
 	container(xf, "Cômoda do quarto", "bedroom", Vector3(w * 0.3, 0.8, -d * 0.5 + 0.7))
 	box(xf, Vector3(0.3, 0.9, 0.8), Vector3(w * 0.5 - 0.35, 1.5, d * 0.1), Color(0.82, 0.82, 0.78))

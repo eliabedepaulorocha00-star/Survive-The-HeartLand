@@ -12,8 +12,8 @@ Engine: Godot 4.3 (os prompts pedem Unity/C#; tudo foi adaptado).
 | 11 | Postura e stamina | ✅ | Golpe pesado gastar mais, pular cerca |
 | 12 | Chunks | 🟡 3×3 chunks | Impostors (billboards) no horizonte, medir RAM no celular |
 | 13 | Dia/noite e clima | ✅ | Roupa molhada dar frio (hoje só cansa) |
-| 14 | Interior | ❌ | IndoorDetector, exposição ocular, abafar som, occlusion |
-| 15 | Corte de água/luz | ❌ | Torneiras/geladeiras, dia do colapso, gerador, barril de chuva, ferver rio |
+| 14 | Interior | 🟡 | Telhado detectado (chuva não cai dentro), ambiente mais escuro, olhos se adaptam ao entrar/sair, som abafado com eco, parede abafa barulho para zumbis; faltam occlusion culling e interiores mobiliados melhor |
+| 15 | Corte de água/luz | 🟡 | Luz cai (dia 4–7) e água (dia 2–4), lâmpadas piscam, torneiras nas casas, coletor de chuva, lanterna com pilha; faltam geladeira estragar comida, gerador, ferver rio |
 | 16 | Menu atmosférico | 🟡 | Cena 3D (cabana, poeira, zumbis na névoa), fonte stencil, som de clique |
 | 17 | Configurações | ✅ | SSAO/reflexos indisponíveis no renderizador Compatibility |
 | 18 | Servidores | ❌ | Tela de criar partida com regras sandbox (população, comportamento, loot, fome/sede) |
