@@ -492,8 +492,8 @@ func _step_zombies() -> void:
 	if st.has("zom"):
 		count = int(st["zom"])
 	else:
-		count = 5 if _tree_count(i, j) <= 6 else 2
-		if i == 0 and j == 0:
+		count = roundi((5 if _tree_count(i, j) <= 6 else 2) * float(GameManager.rule_val("pop")))
+		if i == 0 and j == 0 and float(GameManager.rule_val("pop")) > 0.0:
 			# Dois zumbis dentro da casa inicial
 			_spawn_zombie(node, Vector3(-3.0, 0.2, -7.5), false)
 			_spawn_zombie(node, Vector3(3.0, 0.2, -7.0), false)

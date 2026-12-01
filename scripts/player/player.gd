@@ -416,6 +416,8 @@ func _update_needs(delta: float) -> void:
 	var day_s: float = float(GameSettings.day_minutes()) * 60.0
 	var hunger_rate: float = 100.0 / (day_s * HUNGER_DAYS) * CharacterData.mult("hunger_rate")
 	var thirst_rate: float = 100.0 / (day_s * THIRST_DAYS) * CharacterData.mult("thirst_rate")
+	hunger_rate *= float(GameManager.rule_val("needs"))
+	thirst_rate *= float(GameManager.rule_val("needs"))
 	if sprinting:
 		hunger_rate *= 1.4
 		thirst_rate *= 1.8

@@ -317,6 +317,8 @@ func roll_loot(table_name: String, rng: RandomNumberGenerator = null) -> Array:
 	for entry in pool:
 		total += float(entry[1])
 	var rolls := rng.randi_range(int(table["rolls"][0]), int(table["rolls"][1]))
+	var lm: float = float(GameManager.rule_val("loot"))
+	rolls = int(floor(rolls * lm + rng.randf()))
 	var result: Array = []
 	for r in rolls:
 		var pick := rng.randf() * total

@@ -26,12 +26,15 @@ func _process(delta: float) -> void:
 	if player == null or not is_instance_valid(player) or player.dead:
 		return
 	_noise_acc = maxf(0.0, _noise_acc - 8.0 * delta)
-	_timer -= delta
+	var freq: float = float(GameManager.rule_val("horde"))
+	if freq <= 0.0:
+		return
+	_timer -= delta * freq
 	if _timer > 0.0:
 		return
 	# Mais barulho = horda mais cedo e maior
 	var size := 4 + int(_noise_acc / 40.0) + randi_range(0, 3)
-	size = mini(size, 14)
+	size = mini(roundi(size * maxf(0.5, float(GameManager.rule_val("pop")))), 20)
 	_timer = randf_range(150.0, 240.0) - minf(_noise_acc, 100.0)
 	_noise_acc *= 0.4
 	_spawn_horde(size)

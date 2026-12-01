@@ -51,3 +51,6 @@ Engine: Godot 4.3 (os prompts pedem Unity/C#; tudo foi adaptado).
 7. **Veículos** (27), **skills** (28), **eventos/helicóptero** (33)
 8. **Otimização** (34) em paralelo, medindo no celular
 9. **Multiplayer, voz, anti-cheat** (29, 30, 35) por último
+
+## Nova partida (prompt 18)
+Tela `lobby_menu.gd`: presets (Fácil/Normal/Difícil/Pesadelo) + regras: população, hordas, velocidade dos zumbis, loot, fome/sede, queda de luz e de água. Regras ficam em `GameManager.rules` e são salvas no save (`rules`).

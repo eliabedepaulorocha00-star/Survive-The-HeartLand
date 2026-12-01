@@ -34,6 +34,11 @@ func _ready() -> void:
 	if _save.is_empty():
 		GameManager.roll_utilities()
 	else:
+		var rs: Dictionary = _save.get("rules", {})
+		if not rs.is_empty():
+			GameManager.rules = {}
+			for k in rs:
+				GameManager.rules[k] = int(rs[k])
 		_apply_utilities(_save.get("util", {}))
 	_spawn_player()
 	if not _save.is_empty():
@@ -96,6 +101,7 @@ func collect_save() -> Dictionary:
 	for st in get_tree().get_nodes_in_group("structures"):
 		sts.append(st.save_data())
 	data["structures"] = sts
+	data["rules"] = GameManager.rules
 	data["util"] = {"pod": GameManager.power_off_day, "wod": GameManager.water_off_day, "taps": GameManager.drained_taps.keys()}
 	if _time_weather != null:
 		data["time"] = {"hour": _time_weather.hour, "day": _time_weather.day, "weather": _time_weather.weather,

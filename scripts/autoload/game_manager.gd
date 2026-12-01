@@ -35,9 +35,38 @@ var indoor_k: float = 0.0
 var eye_exposure: float = 1.0  # adaptação dos olhos ao entrar/sair de ambientes escuros
 
 
+## Regras do jogo (escolhidas na tela "Nova partida"): chave -> índice da opção.
+const RULE_DEFS := [
+	{"key": "pop", "label": "População de zumbis", "opts": [["Nenhum", 0.0], ["Poucos", 0.5], ["Normal", 1.0], ["Muitos", 1.6], ["Infestado", 2.4]]},
+	{"key": "horde", "label": "Hordas", "opts": [["Nunca", 0.0], ["Raras", 0.6], ["Normais", 1.0], ["Frequentes", 1.7]]},
+	{"key": "zspeed", "label": "Velocidade dos zumbis", "opts": [["Lentos", 0.7], ["Normais", 1.0], ["Rápidos", 1.4]]},
+	{"key": "loot", "label": "Quantidade de loot", "opts": [["Escasso", 0.5], ["Normal", 1.0], ["Abundante", 1.6]]},
+	{"key": "needs", "label": "Fome e sede", "opts": [["Lentas", 0.6], ["Normais", 1.0], ["Rápidas", 1.6]]},
+	{"key": "power", "label": "Queda da luz", "opts": [["Logo (dia 2–3)", [2, 3]], ["Normal (dia 4–7)", [4, 7]], ["Tarde (dia 8–12)", [8, 12]], ["Nunca", [99999, 99999]]]},
+	{"key": "water", "label": "Queda da água", "opts": [["Logo (dia 1–2)", [1, 2]], ["Normal (dia 2–4)", [2, 4]], ["Tarde (dia 5–8)", [5, 8]], ["Nunca", [99999, 99999]]]},
+]
+const PRESETS := {
+	"Fácil": {"pop": 1, "horde": 1, "zspeed": 0, "loot": 2, "needs": 0, "power": 2, "water": 2},
+	"Normal": {"pop": 2, "horde": 2, "zspeed": 1, "loot": 1, "needs": 1, "power": 1, "water": 1},
+	"Difícil": {"pop": 3, "horde": 3, "zspeed": 1, "loot": 0, "needs": 2, "power": 0, "water": 0},
+	"Pesadelo": {"pop": 4, "horde": 3, "zspeed": 2, "loot": 0, "needs": 2, "power": 0, "water": 0},
+}
+var rules: Dictionary = PRESETS["Normal"].duplicate()
+
+
+func rule_val(key: String):
+	for d in RULE_DEFS:
+		if d["key"] == key:
+			var i := clampi(int(rules.get(key, 0)), 0, d["opts"].size() - 1)
+			return d["opts"][i][1]
+	return 1.0
+
+
 func roll_utilities() -> void:
-	water_off_day = randi_range(2, 4)
-	power_off_day = randi_range(4, 7)
+	var w: Array = rule_val("water")
+	var pw: Array = rule_val("power")
+	water_off_day = randi_range(int(w[0]), int(w[1]))
+	power_off_day = randi_range(int(pw[0]), int(pw[1]))
 	power_on = true
 	water_on = true
 	drained_taps.clear()

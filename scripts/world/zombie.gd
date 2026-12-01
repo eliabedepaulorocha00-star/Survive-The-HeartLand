@@ -283,6 +283,7 @@ func _move(target: Vector3, delta: float, far: bool) -> void:
 		global_position += Vector3(target.x, 0.0, target.z) * delta
 		velocity = Vector3.ZERO
 		return
+	target *= float(GameManager.rule_val("zspeed"))
 	velocity.x = move_toward(velocity.x, target.x, 10.0 * delta)
 	velocity.z = move_toward(velocity.z, target.z, 10.0 * delta)
 	if is_on_floor():
