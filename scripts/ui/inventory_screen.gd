@@ -316,6 +316,19 @@ func _refresh_craft() -> void:
 		b.pressed.connect(func(): player.craft(rid))
 		_detail.add_child(b)
 		_add_wrapped(_detail, ItemDB.recipe_needs(r), 14, Color(0.7, 0.72, 0.7) if not can else Color(0.6, 0.85, 0.5))
+	_add_wrapped(_detail, "CONSTRUIR", 24, Color(0.85, 0.78, 0.55))
+	var StructureScript = preload("res://scripts/world/structure.gd")
+	for k in StructureScript.KINDS:
+		var can2: bool = player.builder.can_afford(k)
+		var bb := _make_button(str(StructureScript.KINDS[k]["name"]), Vector2(0.0, 48.0), 19)
+		bb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bb.disabled = not can2
+		var kk: String = k
+		bb.pressed.connect(func():
+			close()
+			player.start_build(kk))
+		_detail.add_child(bb)
+		_add_wrapped(_detail, player.builder.needs_text(k), 14, Color(0.7, 0.72, 0.7) if not can2 else Color(0.6, 0.85, 0.5))
 
 
 func _refresh_detail() -> void:

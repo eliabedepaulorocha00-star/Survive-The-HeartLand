@@ -37,6 +37,8 @@ func _ready() -> void:
 	_spawn_time_weather()
 	if not _save.is_empty():
 		_apply_time(_save.get("time", {}))
+	if not _save.is_empty():
+		_apply_structures(_save.get("structures", []))
 	SaveManager.world = self
 	GameSettings.changed.connect(_apply_settings)
 	_apply_settings()
@@ -80,6 +82,10 @@ func collect_save() -> Dictionary:
 		},
 		"chunks": chunks.export_state(),
 	}
+	var sts: Array = []
+	for st in get_tree().get_nodes_in_group("structures"):
+		sts.append(st.save_data())
+	data["structures"] = sts
 	if _time_weather != null:
 		data["time"] = {"hour": _time_weather.hour, "day": _time_weather.day, "weather": _time_weather.weather,
 			"weather_timer": _time_weather._weather_timer}
@@ -116,6 +122,18 @@ func _apply_player(d: Dictionary) -> void:
 	body.infection = float(bd.get("infection", 0.0))
 	body.bite_timer = float(bd.get("bite", -1.0))
 	body.painkiller_time = float(bd.get("painkiller", 0.0))
+
+
+func _apply_structures(list: Array) -> void:
+	var StructureScript = preload("res://scripts/world/structure.gd")
+	for d in list:
+		if not StructureScript.KINDS.has(str(d["kind"])):
+			continue
+		var st = StructureScript.new()
+		st.setup(str(d["kind"]), float(d["hp"]), float(d.get("fuel", -1.0)))
+		add_child(st)
+		st.global_position = SaveManager.unvec(d["pos"])
+		st.rotation.y = float(d["yaw"])
 
 
 func _apply_time(d: Dictionary) -> void:

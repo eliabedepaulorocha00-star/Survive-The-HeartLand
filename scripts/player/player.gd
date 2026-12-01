@@ -14,6 +14,7 @@ const HumanoidScript = preload("res://scripts/world/humanoid.gd")
 const KbmScript = preload("res://scripts/player/kbm_input.gd")
 const SurvivorScript = preload("res://scripts/world/survivor_model.gd")
 const HeroScript = preload("res://scripts/world/hero_model.gd")
+const BuilderScript = preload("res://scripts/player/builder.gd")
 const GroundItemScript = preload("res://scripts/world/ground_item.gd")
 
 const WALK_SPEED := 3.2
@@ -55,6 +56,7 @@ var stamina: float = 100.0
 var exhausted: bool = false
 var crouching: bool = false
 var sprinting: bool = false
+var builder  # modo de construção (builder.gd)
 var hotbar: Array = [0, 0, 0, 0, 0]  # uids dos itens nos slots
 var dead: bool = false
 var noise_radius: float = 2.0  # raio em que os zumbis "ouvem" o jogador
@@ -104,6 +106,9 @@ func _ready() -> void:
 	_shape.position.y = STAND_HEIGHT * 0.5
 	add_child(_shape)
 
+	builder = BuilderScript.new()
+	builder.player = self
+	add_child(builder)
 	inventory = InventoryScript.new()
 	inventory.capacity = inventory.BASE_CAPACITY + CharacterData.add("carry")
 	body = BodyHealthScript.new()
@@ -128,7 +133,7 @@ func bind_controls(c) -> void:
 	c.crouch_pressed.connect(toggle_crouch)
 	c.action_pressed.connect(_interact)
 	c.attack_pressed.connect(_try_attack)
-	c.bag_pressed.connect(func(): inventory_requested.emit())
+	c.bag_pressed.connect(_on_bag)
 	c.reload_pressed.connect(start_reload)
 	c.jump_pressed.connect(try_jump)
 	c.hotbar_pressed.connect(use_hotbar)
@@ -161,6 +166,17 @@ func chunks_surface_is_road() -> bool:
 	if w == null or not ("chunks" in w) or w.chunks == null:
 		return false
 	return w.chunks.is_road_at(global_position)
+
+
+func _on_bag() -> void:
+	if builder.active:
+		builder.cancel()
+		return
+	inventory_requested.emit()
+
+
+func start_build(k: String) -> bool:
+	return builder.start(k)
 
 
 func try_jump() -> void:
@@ -231,7 +247,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif GameSettings.event_is(event, "interact"):
 			_interact()
 		elif GameSettings.event_is(event, "inventory"):
-			inventory_requested.emit()
+			_on_bag()
 		elif GameSettings.event_is(event, "attack"):
 			_try_attack()
 		elif GameSettings.event_is(event, "jump"):
@@ -455,6 +471,22 @@ func _update_target() -> void:
 			best = d2
 			_target = c
 
+	if builder.active:
+		hint_text = "Construindo: %s" % ItemDB_struct_name(builder.kind)
+		if controls != null:
+			controls.build_mode = true
+			controls.action_label = "GIRAR"
+			controls.reload_visible = false
+		return
+	if controls != null:
+		controls.build_mode = false
+	for st in get_tree().get_nodes_in_group("structures"):
+		var off2: Vector3 = st.global_position - global_position
+		off2.y = 0.0
+		var d3: float = off2.length()
+		if d3 < 2.4 and d3 < best:
+			best = d3
+			_target = st
 	if controls != null:
 		var eq: Dictionary = inventory.equipped_entry()
 		controls.reload_visible = (not eq.is_empty()) and ItemDB.is_firearm(str(eq["id"]))
@@ -462,6 +494,10 @@ func _update_target() -> void:
 		hint_text = ""
 		if controls != null:
 			controls.action_label = "AÇÃO"
+	elif _target.is_in_group("structures"):
+		hint_text = "%s - toque em %s" % [_target.title(), "ABASTECER" if _target.kind == "campfire" else "DESMONTAR"]
+		if controls != null:
+			controls.action_label = "ABASTECER" if _target.kind == "campfire" else "DESMONTAR"
 	elif _target.is_in_group("containers"):
 		hint_text = "%s - toque em ABRIR" % _target.title
 		if controls != null:
@@ -475,10 +511,15 @@ func _update_target() -> void:
 func _interact() -> void:
 	if dead or ui_locked:
 		return
+	if builder.active:
+		builder.rotate_piece()
+		return
 	if _target == null or not is_instance_valid(_target):
 		GameManager.notify("Nada para usar aqui")
 	elif _target.is_in_group("containers"):
 		container_opened.emit(_target)
+	elif _target.is_in_group("structures"):
+		_target.interact(self)
 	else:
 		_pickup(_target)
 
@@ -722,7 +763,12 @@ func _weapon_stats() -> Dictionary:
 
 
 func _try_attack() -> void:
-	if dead or ui_locked or _attack_cd > 0.0:
+	if dead or ui_locked:
+		return
+	if builder.active:
+		builder.confirm()
+		return
+	if _attack_cd > 0.0:
 		return
 	var e: Dictionary = inventory.equipped_entry()
 	if not e.is_empty() and ItemDB.is_firearm(str(e["id"])):
@@ -1193,3 +1239,7 @@ func _box_mesh(size: Vector3) -> BoxMesh:
 	var b := BoxMesh.new()
 	b.size = size
 	return b
+
+
+func ItemDB_struct_name(k: String) -> String:
+	return str(BuilderScript.StructureScript.KINDS[k]["name"])

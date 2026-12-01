@@ -25,6 +25,11 @@ var sprinting: bool = false
 var look_delta := Vector2.ZERO
 ## Botão CORRER: toque liga/desliga; solta ao largar o analógico.
 var sprint_toggle: bool = false
+var build_mode: bool = false:
+	set(value):
+		if value != build_mode:
+			build_mode = value
+			queue_redraw()
 ## Dados da hotbar enviados pelo jogador: [{label, active}] (vazio = slot livre).
 var hotbar: Array = []:
 	set(value):
@@ -217,7 +222,7 @@ func _fire_button(id: String) -> void:
 func _label_for(id: String) -> String:
 	match id:
 		"attack":
-			return "ATACAR"
+			return "COLOCAR" if build_mode else "ATACAR"
 		"action":
 			return action_label
 		"crouch":
@@ -227,7 +232,7 @@ func _label_for(id: String) -> String:
 		"pause":
 			return "II"
 		"bag":
-			return "MOCHILA"
+			return "CANCELAR" if build_mode else "MOCHILA"
 		"reload":
 			return "RECARR."
 		"jump":

@@ -136,6 +136,7 @@ func _physics_process(delta: float) -> void:
 				_face(dir, delta)
 				if dist > ATTACK_RANGE * 0.8:
 					_move(dir * CHASE_SPEED, delta, far)
+					_break_structures(delta)
 				else:
 					_move(Vector3.ZERO, delta, far)
 				if dist <= ATTACK_RANGE and _attack_cd <= 0.0:
@@ -255,6 +256,23 @@ func _set_wander() -> void:
 	_timer = randf_range(2.0, 6.0)
 	var a := randf() * TAU
 	_dir = Vector3(cos(a), 0.0, sin(a))
+
+
+var _struct_t: float = 0.0
+
+
+## Se uma barricada/parede está no caminho, o zumbi bate nela até quebrar.
+func _break_structures(delta: float) -> void:
+	for i in get_slide_collision_count():
+		var col = get_slide_collision(i).get_collider()
+		if col != null and is_instance_valid(col) and col.is_in_group("structures") and col.blocks:
+			col.damage(9.0 * delta)
+			_struct_t -= delta
+			if _struct_t <= 0.0:
+				_struct_t = 0.9
+				_model.play_attack("lunge", 0.5)
+				AudioManager.play_at("hit", col.global_position + Vector3(0, 0.8, 0), -2.0, 0.7)
+			return
 
 
 func _move(target: Vector3, delta: float, far: bool) -> void:
