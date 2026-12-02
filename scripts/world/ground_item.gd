@@ -32,3 +32,6 @@ func _build_visual() -> void:
 	var node: Node3D = ItemModels.ground_node(item_id)
 	node.rotation.y = randf() * TAU
 	add_child(node)
+	for mi in node.find_children("*", "GeometryInstance3D", true, false):
+		mi.visibility_range_end = 45.0
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

@@ -53,6 +53,8 @@ func _piece(h: Node3D, mesh: Mesh, pos: Vector3, color: Color, rot_x: float = 0.
 	m.albedo_color = color
 	m.roughness = 1.0
 	mi.material_override = m
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	mi.visibility_range_end = 32.0  # de longe ninguém vê a roupa: poupa desenhos
 	h.add_child(mi)
 
 
@@ -92,19 +94,13 @@ func _dress(r: RandomNumberGenerator, skin_tint: Color) -> void:
 		_piece(h, _bx(0.16, 0.26, 0.25), Vector3(0.0, 0.08, 0.0), sc)
 		if r.randf() < 0.5:
 			_piece(h, _bx(0.18, 0.05, 0.22), Vector3(0.0, -0.07, 0.0), sc.darkened(0.15))  # barra rasgada
-		for i in r.randi_range(1, 3):
-			_piece(h, _bx(0.005, r.randf_range(0.03, 0.08), r.randf_range(0.03, 0.07)), Vector3(0.082, r.randf_range(0.0, 0.16), r.randf_range(-0.09, 0.09)), blood)
-		for side in ["L", "R"]:
-			var ha := _holder(side + "_Upperarm")
-			_piece(ha, _cy(0.045, 0.04, 0.13), Vector3(0.0, 0.0, 0.065 if side == "R" else -0.065), sc, PI * 0.5)
+		if r.randf() < 0.7:
+			_piece(h, _bx(0.005, r.randf_range(0.04, 0.09), r.randf_range(0.04, 0.09)), Vector3(0.082, r.randf_range(0.0, 0.16), r.randf_range(-0.09, 0.09)), blood)
 	if r.randf() < 0.8:
 		var pc: Color = jeans[r.randi() % jeans.size()].darkened(dirt)
 		for side in ["L", "R"]:
 			var ht := _holder(side + "_Thigh")
 			_piece(ht, _cy(0.075, 0.062, 0.22), Vector3(0.0, -0.11, 0.0), pc)
-			if r.randf() < 0.8:
-				var hc := _holder(side + "_Calf")
-				_piece(hc, _cy(0.058, 0.05, 0.2), Vector3(0.0, -0.10, 0.0), pc)
 	var hh := _holder("Head")
 	var skin := skin_tint * Color(0.85, 0.70, 0.62)
 	var hair := [Color(0.10, 0.08, 0.07), Color(0.35, 0.25, 0.12), Color(0.55, 0.52, 0.48), Color(0.45, 0.18, 0.08)]

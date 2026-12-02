@@ -25,6 +25,7 @@ var on_container: Callable  # (title, table, pos, reach)
 var on_pickup: Callable  # (id, n, pos)
 
 var _batches: Dictionary = {}
+var _flat: bool = false  # peças rasas no chão (estrada, gramado, calçada): sem sombra
 var roof_body: StaticBody3D
 var _mats: Dictionary = {}
 var _shapes: Dictionary = {}
@@ -53,17 +54,35 @@ func finish() -> void:
 		arr[Mesh.ARRAY_VERTEX] = b["v"]
 		arr[Mesh.ARRAY_NORMAL] = b["n"]
 		arr[Mesh.ARRAY_INDEX] = b["i"]
+		var vc: Color = b["c"]
+		var shared: bool = vc.a >= 0.999
+		if shared:
+			arr[Mesh.ARRAY_COLOR] = b["col"]
 		var am := ArrayMesh.new()
 		am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
 		var mi := MeshInstance3D.new()
 		mi.mesh = am
-		mi.material_override = _mat(b["c"])
+		# Todas as cores opacas dividem UM material (cor por vértice): 1 desenho por chunk em vez de dezenas.
+		mi.material_override = _vertex_mat() if shared else _mat(vc)
+		if str(key).begins_with("flat"):
+			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		mi.visibility_range_end = 330.0
 		chunk.add_child(mi)
 	_batches = {}
 
 
 # --- Primitivas ---
+
+func _vertex_mat() -> StandardMaterial3D:
+	if _mats.has("_vertex"):
+		return _mats["_vertex"]
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.roughness = 0.92
+	_mats["_vertex"] = m
+	return m
+
 
 func _mat(color: Color) -> StandardMaterial3D:
 	var key := color.to_html(false)
@@ -77,9 +96,11 @@ func _mat(color: Color) -> StandardMaterial3D:
 
 
 func _push(color: Color, arrays: Array, t: Transform3D) -> void:
-	var key := color.to_html(false)
+	var key := "opaque" if color.a >= 0.999 else color.to_html(true)
+	if _flat and color.a >= 0.999:
+		key = "flat"
 	if not _batches.has(key):
-		_batches[key] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "i": PackedInt32Array(), "c": color}
+		_batches[key] = {"v": PackedVector3Array(), "n": PackedVector3Array(), "i": PackedInt32Array(), "col": PackedColorArray(), "c": color if color.a < 0.999 else Color.WHITE}
 	var b: Dictionary = _batches[key]
 	var bv: PackedVector3Array = b["v"]
 	var bn: PackedVector3Array = b["n"]
@@ -88,9 +109,12 @@ func _push(color: Color, arrays: Array, t: Transform3D) -> void:
 	var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
 	var norms: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
 	var idx: PackedInt32Array = arrays[Mesh.ARRAY_INDEX]
+	var bc: PackedColorArray = b["col"]
 	for k in verts.size():
 		bv.append(t * verts[k])
 		bn.append(t.basis * norms[k])
+		bc.append(color)
+	b["col"] = bc
 	for k in idx.size():
 		bi.append(base + idx[k])
 	b["v"] = bv
@@ -113,7 +137,9 @@ func _xf(xf: Transform3D, pos: Vector3, rot_deg: Vector3) -> Transform3D:
 
 func box(xf: Transform3D, size: Vector3, pos: Vector3, color: Color, collide: bool = true, rot_deg: Vector3 = Vector3.ZERO) -> void:
 	var t := _xf(xf, pos, rot_deg)
+	_flat = size.y <= 0.12 and t.origin.y < 0.2 and not collide
 	_push(color, _box_arrays(size), t)
+	_flat = false
 	if collide:
 		var key := "s%s" % str(size)
 		if not _shapes.has(key):
@@ -164,8 +190,8 @@ func lamp(xf: Transform3D, local_pos: Vector3, energy: float = 1.3, range_m: flo
 	l.light_energy = energy
 	l.omni_range = range_m
 	l.distance_fade_enabled = true
-	l.distance_fade_begin = 45.0
-	l.distance_fade_length = 25.0
+	l.distance_fade_begin = 28.0
+	l.distance_fade_length = 14.0
 	l.add_to_group("power_lamps")
 	l.visible = GameManager.power_on
 	chunk.add_child(l)

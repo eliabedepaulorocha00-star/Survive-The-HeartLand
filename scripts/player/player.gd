@@ -1116,6 +1116,18 @@ func _shoot_ray(origin: Vector3, dir: Vector3, range_m: float, dmg: float, pierc
 	_tracer(origin + dir * 0.9, end)
 
 
+## Dispersão atual da arma equipada em graus (para a mira na tela).
+func crosshair_spread() -> float:
+	var e: Dictionary = inventory.equipped_entry()
+	if e.is_empty():
+		return 0.0
+	var data := ItemDB.get_item(str(e["id"]))
+	if not data.has("spread"):
+		return 0.0
+	var moving := clampf(Vector2(velocity.x, velocity.z).length() / 3.0, 0.0, 1.0)
+	return maxf(0.2, float(data["spread"]) * (1.0 - 0.4 * Skills.f("aim")) + _bloom + panic * 3.0 + moving * 1.5 - (0.6 if crouching else 0.0))
+
+
 func start_reload() -> void:
 	var e: Dictionary = inventory.equipped_entry()
 	if e.is_empty() or not ItemDB.is_firearm(str(e["id"])):
@@ -1298,7 +1310,7 @@ func _update_weapon_visual() -> void:
 	var data := ItemDB.get_item(id)
 	var is_gun := data.has("ammo")
 	_humanoid.armed = "gun" if is_gun else "melee"
-	_weapon_pivot.rotation_degrees.x = 180.0 if is_gun else -134.0  # arma aponta à frente (arma de fogo) ou para cima (corpo a corpo)
+	_weapon_pivot.rotation_degrees.x = 180.0 if is_gun else 158.0  # arma aponta à frente (arma de fogo) ou para cima (corpo a corpo)
 	_weapon_pivot.add_child(ItemModels.held_node(id))
 
 

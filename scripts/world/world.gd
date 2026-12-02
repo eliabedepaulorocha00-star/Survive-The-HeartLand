@@ -281,25 +281,51 @@ func _build_hills() -> void:
 	var cols := [Color(0.12, 0.20, 0.10), Color(0.16, 0.24, 0.11), Color(0.10, 0.17, 0.10)]
 	_hills = Node3D.new()
 	add_child(_hills)
+	var verts := PackedVector3Array()
+	var norms := PackedVector3Array()
+	var cols_a := PackedColorArray()
+	var idx := PackedInt32Array()
 	for i in 40:
 		var a := TAU * float(i) / 40.0 + r.randf_range(-0.05, 0.05)
 		var dist := r.randf_range(165.0, 185.0)
 		var h := r.randf_range(12.0, 30.0)
 		var rad := r.randf_range(26.0, 48.0)
-		var m := MeshInstance3D.new()
 		var c := CylinderMesh.new()
 		c.top_radius = rad * 0.25
 		c.bottom_radius = rad
 		c.height = h
 		c.radial_segments = 8
 		c.rings = 1
-		m.mesh = c
-		var mat := StandardMaterial3D.new()
-		mat.albedo_color = cols[r.randi() % cols.size()]
-		mat.roughness = 1.0
-		m.material_override = mat
-		m.position = Vector3(cos(a) * dist, h * 0.5 - 1.0, sin(a) * dist)
-		_hills.add_child(m)
+		var arrs := c.get_mesh_arrays()
+		var col: Color = cols[r.randi() % cols.size()]
+		var off := Vector3(cos(a) * dist, h * 0.5 - 1.0, sin(a) * dist)
+		var base := verts.size()
+		var cv: PackedVector3Array = arrs[Mesh.ARRAY_VERTEX]
+		var cn: PackedVector3Array = arrs[Mesh.ARRAY_NORMAL]
+		var ci: PackedInt32Array = arrs[Mesh.ARRAY_INDEX]
+		for k in cv.size():
+			verts.append(cv[k] + off)
+			norms.append(cn[k])
+			cols_a.append(col)
+		for k in ci.size():
+			idx.append(base + ci[k])
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = verts
+	arr[Mesh.ARRAY_NORMAL] = norms
+	arr[Mesh.ARRAY_COLOR] = cols_a
+	arr[Mesh.ARRAY_INDEX] = idx
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var m := MeshInstance3D.new()
+	m.mesh = am
+	var mat := StandardMaterial3D.new()
+	mat.vertex_color_use_as_albedo = true
+	mat.vertex_color_is_srgb = true
+	mat.roughness = 1.0
+	m.material_override = mat
+	m.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_hills.add_child(m)
 
 
 func _build_boundaries() -> void:

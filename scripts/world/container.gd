@@ -9,22 +9,31 @@ var opened: bool = false
 var contents: Array = []  # entradas {"id", "n", "dur"}
 
 var _marker: MeshInstance3D
+static var _shared_mesh: Mesh
+static var _shared_mat: Material
 
 
 func _ready() -> void:
 	add_to_group("containers")
 	# Bolinha âmbar flutuando: some depois da primeira abertura (ainda não revistado)
-	var sphere := SphereMesh.new()
-	sphere.radius = 0.07
-	sphere.height = 0.14
-	var mat := StandardMaterial3D.new()
-	mat.albedo_color = Color(1.0, 0.7, 0.2)
-	mat.emission_enabled = true
-	mat.emission = Color(1.0, 0.7, 0.2)
-	mat.emission_energy_multiplier = 1.5
+	if _shared_mesh == null:
+		var sphere := SphereMesh.new()
+		sphere.radius = 0.07
+		sphere.height = 0.14
+		sphere.radial_segments = 8
+		sphere.rings = 4
+		_shared_mesh = sphere
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = Color(1.0, 0.7, 0.2)
+		mat.emission_enabled = true
+		mat.emission = Color(1.0, 0.7, 0.2)
+		mat.emission_energy_multiplier = 1.5
+		_shared_mat = mat
 	_marker = MeshInstance3D.new()
-	_marker.mesh = sphere
-	_marker.material_override = mat
+	_marker.mesh = _shared_mesh
+	_marker.material_override = _shared_mat
+	_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_marker.visibility_range_end = 18.0
 	_marker.position = Vector3(0.0, 0.3, 0.0)
 	add_child(_marker)
 

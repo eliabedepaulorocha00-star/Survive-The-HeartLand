@@ -7,6 +7,8 @@ const TouchControlsScript = preload("res://scripts/ui/touch_controls.gd")
 const SettingsMenuScript = preload("res://scripts/ui/settings_menu.gd")
 const InventoryScreenScript = preload("res://scripts/ui/inventory_screen.gd")
 
+const CrosshairScript = preload("res://scripts/ui/crosshair.gd")
+var _crosshair
 var player
 var controls
 
@@ -37,6 +39,12 @@ func _ready() -> void:
 	controls = TouchControlsScript.new()
 	controls.process_mode = Node.PROCESS_MODE_PAUSABLE
 	add_child(controls)
+
+	var ch = CrosshairScript.new()
+	ch.player = player
+	ch.process_mode = Node.PROCESS_MODE_PAUSABLE
+	add_child(ch)
+	_crosshair = ch
 
 	_health_fill = _make_bar(24.0, Color(0.75, 0.12, 0.12), "Vida")
 	_stamina_fill = _make_bar(44.0, Color(0.90, 0.78, 0.20), "Fôlego")

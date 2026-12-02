@@ -70,17 +70,29 @@ func _ready() -> void:
 	add_child(_lights)
 
 
+var _mv := PackedVector3Array()
+var _mn := PackedVector3Array()
+var _mc := PackedColorArray()
+var _mi := PackedInt32Array()
+
+
+func _merge(arrs: Array, t: Transform3D, col: Color) -> void:
+	var base := _mv.size()
+	var cv: PackedVector3Array = arrs[Mesh.ARRAY_VERTEX]
+	var cn: PackedVector3Array = arrs[Mesh.ARRAY_NORMAL]
+	var ci: PackedInt32Array = arrs[Mesh.ARRAY_INDEX]
+	for k in cv.size():
+		_mv.append(t * cv[k])
+		_mn.append(t.basis * cn[k])
+		_mc.append(col)
+	for k in ci.size():
+		_mi.append(base + ci[k])
+
+
 func _mesh_box(size: Vector3, pos: Vector3, col: Color) -> void:
-	var mi := MeshInstance3D.new()
 	var bm := BoxMesh.new()
 	bm.size = size
-	mi.mesh = bm
-	mi.position = pos
-	var m := StandardMaterial3D.new()
-	m.albedo_color = col
-	m.roughness = 0.8
-	mi.material_override = m
-	add_child(mi)
+	_merge(bm.get_mesh_arrays(), Transform3D(Basis(), pos), col)
 
 
 func _build_body() -> void:
@@ -95,21 +107,32 @@ func _build_body() -> void:
 		_mesh_box(Vector3(1.72, 0.45, 2.0), Vector3(0.0, 1.5, -0.2), glass)
 	_mesh_box(Vector3(1.5, 0.12, 0.05), Vector3(0.0, 0.95, -2.18 if not truck else -2.32), Color(1.0, 0.95, 0.7))
 	var wx := 1.0 if truck else 0.95
+	var wheel := CylinderMesh.new()
+	wheel.top_radius = 0.4
+	wheel.bottom_radius = 0.4
+	wheel.height = 0.28
+	wheel.radial_segments = 8
+	var wa := wheel.get_mesh_arrays()
 	for x in [-wx, wx]:
 		for z in [-1.4, 1.4]:
-			var mi := MeshInstance3D.new()
-			var cm := CylinderMesh.new()
-			cm.top_radius = 0.4
-			cm.bottom_radius = 0.4
-			cm.height = 0.28
-			cm.radial_segments = 8
-			mi.mesh = cm
-			mi.rotation_degrees = Vector3(0.0, 0.0, 90.0)
-			mi.position = Vector3(x, 0.4, z)
-			var m := StandardMaterial3D.new()
-			m.albedo_color = Color(0.06, 0.06, 0.06)
-			mi.material_override = m
-			add_child(mi)
+			_merge(wa, Transform3D(Basis(Vector3(0, 0, 1), PI * 0.5), Vector3(x, 0.4, z)), Color(0.06, 0.06, 0.06))
+	var arr := []
+	arr.resize(Mesh.ARRAY_MAX)
+	arr[Mesh.ARRAY_VERTEX] = _mv
+	arr[Mesh.ARRAY_NORMAL] = _mn
+	arr[Mesh.ARRAY_COLOR] = _mc
+	arr[Mesh.ARRAY_INDEX] = _mi
+	var am := ArrayMesh.new()
+	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+	var body_mi := MeshInstance3D.new()
+	body_mi.mesh = am
+	var m := StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.vertex_color_is_srgb = true
+	m.roughness = 0.8
+	body_mi.material_override = m
+	body_mi.visibility_range_end = 200.0
+	add_child(body_mi)
 	var cs := CollisionShape3D.new()
 	var sh := BoxShape3D.new()
 	sh.size = Vector3(1.95, 1.3, 4.5 if truck else 4.3)
