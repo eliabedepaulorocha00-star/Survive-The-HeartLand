@@ -1,6 +1,7 @@
 extends Control
 
 const LobbyScript := preload("res://scripts/ui/lobby_menu.gd")
+const AtmosphereScript := preload("res://scripts/ui/menu_atmosphere.gd")
 ## Menu principal (versão inicial): fundo em gradiente com silhueta de casa,
 ## título e botões estilo placa de metal à esquerda.
 
@@ -16,6 +17,7 @@ func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	_build_background()
 	_build_silhouettes()
+	add_child(AtmosphereScript.new())
 	_build_title()
 	_build_buttons()
 	_build_footer()
