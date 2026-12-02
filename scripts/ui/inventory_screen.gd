@@ -341,6 +341,12 @@ func _refresh_detail() -> void:
 		if container != null:
 			hint += "\nToque num item do recipiente para pegar."
 		_add_wrapped(_detail, hint, 18, Color(0.65, 0.65, 0.62))
+		_add_wrapped(_detail, "HABILIDADES", 22, Color(0.85, 0.78, 0.55))
+		for sk in Skills.NAMES:
+			var lv := Skills.level(str(sk))
+			var tag := " (livro 2x)" if float(Skills.book[sk]) >= 2.0 else ""
+			var bar := "#".repeat(lv) + ".".repeat(Skills.MAX_LEVEL - lv)
+			_add_wrapped(_detail, "%s  nv %d  [%s]%s\n%s" % [Skills.NAMES[sk], lv, bar, tag, Skills.EFFECTS[sk]], 15, Color(0.78, 0.8, 0.76))
 		return
 
 	var e: Dictionary

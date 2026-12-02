@@ -40,7 +40,9 @@ func _ready() -> void:
 	_save = SaveManager.take_pending()
 	if _save.is_empty():
 		GameManager.roll_utilities()
+		Skills.reset()
 	else:
+		Skills.import_state(_save.get("skills", {}))
 		var rs: Dictionary = _save.get("rules", {})
 		if not rs.is_empty():
 			GameManager.rules = {}
@@ -115,6 +117,7 @@ func collect_save() -> Dictionary:
 	data["vehicles"] = vs
 	data["taken"] = chunks.taken_vehicles.keys()
 	data["rules"] = GameManager.rules
+	data["skills"] = Skills.export_state()
 	data["util"] = {"pod": GameManager.power_off_day, "wod": GameManager.water_off_day, "taps": GameManager.drained_taps.keys()}
 	if _time_weather != null:
 		data["time"] = {"hour": _time_weather.hour, "day": _time_weather.day, "weather": _time_weather.weather,

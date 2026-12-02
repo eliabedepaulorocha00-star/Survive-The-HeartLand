@@ -123,6 +123,8 @@ func confirm() -> void:
 			player.inventory.consume_one(str(c[0]))
 	var s = StructureScript.new()
 	s.setup(kind)
+	s.hp *= 1.0 + 0.6 * Skills.f("carpentry")
+	Skills.add_xp("carpentry", 14.0)
 	get_tree().current_scene.add_child(s)
 	s.global_position = _pos
 	s.rotation.y = player.rig.yaw + _extra_yaw

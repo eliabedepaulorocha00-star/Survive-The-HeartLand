@@ -20,6 +20,7 @@ ItemDB="*res://scripts/data/item_db.gd"
 CharacterData="*res://scripts/autoload/character_data.gd"
 SaveManager="*res://scripts/autoload/save_manager.gd"
 AudioManager="*res://scripts/autoload/audio_manager.gd"
+Skills="*res://scripts/autoload/skills.gd"
 
 [display]
 

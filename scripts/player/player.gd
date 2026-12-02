@@ -404,7 +404,9 @@ func _physics_process(delta: float) -> void:
 		noise_radius = 22.0
 	else:
 		noise_radius = 8.0
-	noise_radius *= GameManager.noise_factor * CharacterData.mult("noise")  # a chuva abafa os passos
+	noise_radius *= GameManager.noise_factor * CharacterData.mult("noise") * (1.0 - 0.5 * Skills.f("stealth"))
+	if moving and not sprinting:
+		Skills.add_xp("stealth", (0.8 if crouching else 0.15) * delta)  # a chuva abafa os passos
 
 	_update_exposure(delta)
 	_update_needs(delta)
@@ -705,6 +707,13 @@ func use_item(uid: int) -> void:
 		_recharge_flashlight()
 		return
 	var data := ItemDB.get_item(id)
+	if data.has("skill"):
+		if Skills.read_book(str(data["skill"])):
+			inventory.remove_uid(uid, 1)
+			GameManager.notify("Leu %s: XP de %s em dobro." % [nm, Skills.NAMES[str(data["skill"])]])
+		else:
+			GameManager.notify("Você já aprendeu o que esse livro ensina.")
+		return
 	var food := float(data.get("food", 0.0))
 	var water := float(data.get("water", 0.0))
 	var heal := float(data.get("heal", 0.0))
@@ -727,6 +736,9 @@ func use_item(uid: int) -> void:
 		GameManager.notify("Você não está ferido.")
 		return
 
+	if treated:
+		Skills.add_xp("firstaid", 12.0)
+	heal *= 1.0 + 0.6 * Skills.f("firstaid")
 	hunger = clampf(hunger + food, 0.0, 100.0)
 	thirst = clampf(thirst + water, 0.0, 100.0)
 	health = minf(max_health, health + heal)
@@ -1013,7 +1025,8 @@ func _fire(e: Dictionary) -> void:
 
 	# Dispersão: base da arma + coice acumulado + pânico + correndo/andando; agachado ajuda
 	var moving := clampf(Vector2(velocity.x, velocity.z).length() / 3.0, 0.0, 1.0)
-	var spread := float(data["spread"]) + _bloom + panic * 3.0 + moving * 1.5 - (0.6 if crouching else 0.0)
+	Skills.add_xp("aim", 2.0)
+	var spread := (float(data["spread"]) * (1.0 - 0.4 * Skills.f("aim"))) + _bloom + panic * 3.0 + moving * 1.5 - (0.6 if crouching else 0.0)
 	spread = maxf(0.2, spread)
 	var pellets := int(data["pellets"])
 	var pierce := int(data["pierce"]) if pellets == 1 else 1
@@ -1116,7 +1129,8 @@ func start_reload() -> void:
 	if inventory.count(str(data["ammo"])) <= 0:
 		GameManager.notify("Sem munição (%s)." % ItemDB.name_of(str(data["ammo"])))
 		return
-	reload_left = float(data["reload"]) * (0.5 + 0.5 * float(need) / float(size))
+	reload_left = float(data["reload"]) * (0.5 + 0.5 * float(need) / float(size)) * (1.0 - 0.4 * Skills.f("aim"))
+	Skills.add_xp("aim", 4.0)
 	_reload_total = reload_left
 	_reload_uid = int(e["uid"])
 	AudioManager.play("reload", -3.0)

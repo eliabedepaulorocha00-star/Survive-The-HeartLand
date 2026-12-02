@@ -26,7 +26,7 @@ Engine: Godot 4.3 (os prompts pedem Unity/C#; tudo foi adaptado).
 | 25 | Combate | ✅ | Equilíbrio no celular |
 | 26 | Barricadas/construção | 🟡 | Barricada, parede e fogueira com prévia, giro, vida e desmontar; faltam portas/janelas das casas, portão, coletor de chuva, cercas |
 | 27 | Veículos | ✅ | Carros/caminhonete dirigíveis: combustível (galão), motor com vida, ligação direta (chave de fenda), atropelar, batida, faróis, som, save. Falta: peças/mecânica, outros tipos |
-| 28 | Skills | ❌ | XP por prática, livros |
+| 28 | Skills | ✅ | 5 habilidades por prática (nv 0-10) + livros que dobram o XP; save; lista na mochila |
 | 29 | Multiplayer | ❌ | Netcode |
 | 30 | VOIP / rádio | ❌ | Chat, voz, walkie-talkie |
 | 31 | Save/load | ✅ | Slot único criptografado, autosave 45 s; falta carros/construções (não existem ainda) |

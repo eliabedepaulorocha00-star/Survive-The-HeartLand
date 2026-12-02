@@ -132,6 +132,7 @@ func use(player) -> void:
 		return
 	if fuel < 6.0 and player.inventory.consume_one("gas_can"):
 		fuel = minf(TANK, fuel + CAN_LITERS)
+		Skills.add_xp("mechanics", 8.0)
 		AudioManager.play("pickup", -6.0)
 		GameManager.notify("Abasteceu o carro (%d L)" % roundi(fuel))
 		return
@@ -218,11 +219,13 @@ func _physics_process(delta: float) -> void:
 			var pl = get_meta("hot_player", null)
 			remove_meta("hot_player")
 			if pl != null and is_instance_valid(pl) and not pl.dead and pl.global_position.distance_to(global_position) < 4.5:
-				if randf() < 0.75:
+				if randf() < 0.5 + 0.4 * Skills.f("mechanics"):
+					Skills.add_xp("mechanics", 25.0)
 					has_key = true
 					GameManager.notify("O motor pegou!")
 					_enter(pl)
 				else:
+					Skills.add_xp("mechanics", 6.0)
 					GameManager.notify("Não pegou. Tente de novo.")
 	var throttle := 0.0
 	var steer := 0.0
@@ -264,7 +267,8 @@ func _physics_process(delta: float) -> void:
 		_run_over()
 	# combustível, motor e som
 	if engine_on and driver != null:
-		fuel = maxf(0.0, fuel - (0.012 + 0.0065 * absf(speed)) * delta)
+		fuel = maxf(0.0, fuel - (0.012 + 0.0065 * absf(speed)) * delta * (1.0 - 0.3 * Skills.f("mechanics")))
+		Skills.add_xp("mechanics", absf(speed) * 0.012 * delta)
 		if fuel <= 0.0:
 			engine_on = false
 			_lights.visible = false
@@ -295,7 +299,7 @@ func _update_driver(_delta: float) -> void:
 
 
 func _crash(force: float) -> void:
-	hp = maxf(0.0, hp - force * 7.0)
+	hp = maxf(0.0, hp - force * 7.0 * (1.0 - 0.3 * Skills.f("mechanics")))
 	speed *= 0.25
 	AudioManager.play_at("hit", global_position, 2.0, 0.6)
 	GameManager.emit_sound(global_position, 55.0)

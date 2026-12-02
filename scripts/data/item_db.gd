@@ -23,6 +23,7 @@ const CAT_NAMES := {
 	"tool": "Ferramenta",
 	"material": "Material",
 	"cloth": "Tecido",
+	"book": "Livro",
 }
 
 const CAT_COLORS := {
@@ -35,6 +36,7 @@ const CAT_COLORS := {
 	"tool": Color(0.88, 0.55, 0.15),
 	"material": Color(0.50, 0.45, 0.38),
 	"cloth": Color(0.55, 0.62, 0.50),
+	"book": Color(0.60, 0.45, 0.30),
 }
 
 ## Cada entrada: [id do item, peso do sorteio, quantidade mínima, quantidade máxima]
@@ -42,6 +44,7 @@ const LOOT := {
 	"kitchen": {
 		"rolls": [3, 6],
 		"items": [
+			["book_stealth", 1, 1, 1],
 			["canned_beans", 10, 1, 2], ["canned_corn", 8, 1, 2], ["canned_soup", 8, 1, 2],
 			["canned_tuna", 6, 1, 2], ["canned_meat", 5, 1, 1], ["canned_peaches", 5, 1, 1],
 			["cereal_bar", 7, 1, 3], ["crackers", 6, 1, 1], ["bread", 5, 1, 1],
@@ -57,6 +60,7 @@ const LOOT := {
 	"bedroom": {
 		"rolls": [2, 5],
 		"items": [
+			["book_stealth", 1, 1, 1],
 			["tshirt", 10, 1, 2], ["jeans", 8, 1, 1], ["bedsheet", 7, 1, 1],
 			["blanket", 6, 1, 1], ["curtain", 3, 1, 1], ["painkillers", 5, 1, 1],
 			["adhesive", 4, 1, 2], ["flashlight", 5, 1, 1], ["battery", 6, 1, 3],
@@ -68,6 +72,7 @@ const LOOT := {
 	"bathroom": {
 		"rolls": [2, 5],
 		"items": [
+			["book_firstaid", 1, 1, 1],
 			["bandage", 10, 1, 3], ["adhesive", 8, 1, 3], ["antiseptic", 7, 1, 1],
 			["painkillers", 8, 1, 1], ["antibiotics", 3, 1, 1], ["vitamins", 5, 1, 1],
 			["suture_kit", 2, 1, 1], ["first_aid_kit", 3, 1, 1], ["splint", 2, 1, 1],
@@ -77,6 +82,7 @@ const LOOT := {
 	"garage": {
 		"rolls": [3, 6],
 		"items": [
+			["book_mechanics", 1, 1, 1],
 			["hammer", 7, 1, 1], ["wrench", 7, 1, 1], ["screwdriver", 8, 1, 1],
 			["crowbar", 4, 1, 1], ["saw", 4, 1, 1], ["pipe", 4, 1, 1],
 			["nails", 8, 1, 1], ["wire", 6, 1, 1], ["rope", 5, 1, 1],
@@ -90,6 +96,7 @@ const LOOT := {
 	"vehicle": {
 		"rolls": [2, 4],
 		"items": [
+			["book_mechanics", 1, 1, 1],
 			["map", 8, 1, 1], ["flashlight", 5, 1, 1], ["battery", 5, 1, 2],
 			["screwdriver", 4, 1, 1], ["wrench", 4, 1, 1], ["crowbar", 3, 1, 1],
 			["gas_can", 3, 1, 1], ["rope", 3, 1, 1], ["duct_tape", 4, 1, 1],
@@ -102,6 +109,7 @@ const LOOT := {
 	"police": {
 		"rolls": [3, 6],
 		"items": [
+			["book_aim", 1, 1, 1],
 			["pistol", 6, 1, 1], ["ammo_9mm", 10, 8, 20], ["revolver", 3, 1, 1], ["sw_victory", 3, 1, 1], ["m3_grease", 1, 1, 1], ["reising", 1, 1, 1],
 			["ammo_38", 6, 6, 12], ["shotgun", 3, 1, 1], ["ammo_12ga", 7, 4, 10],
 			["flashlight", 6, 1, 1], ["bandage", 4, 1, 2], ["first_aid_kit", 3, 1, 1],
@@ -112,6 +120,7 @@ const LOOT := {
 	"pharmacy": {
 		"rolls": [4, 8],
 		"items": [
+			["book_firstaid", 1, 1, 1],
 			["bandage", 10, 1, 4], ["adhesive", 9, 1, 3], ["antiseptic", 8, 1, 2],
 			["painkillers", 9, 1, 2], ["antibiotics", 6, 1, 1], ["vitamins", 6, 1, 2],
 			["suture_kit", 3, 1, 1], ["splint", 3, 1, 1], ["first_aid_kit", 4, 1, 1],
@@ -121,6 +130,7 @@ const LOOT := {
 	"farm": {
 		"rolls": [3, 6],
 		"items": [
+			["book_carpentry", 1, 1, 1],
 			["pitchfork", 4, 1, 1], ["shovel", 5, 1, 1], ["axe", 4, 1, 1],
 			["rope", 6, 1, 1], ["wire", 6, 1, 1], ["nails", 5, 1, 1],
 			["plank", 4, 1, 1], ["gas_can", 5, 1, 1], ["corn_cob", 8, 1, 3],
@@ -148,6 +158,7 @@ const LOOT := {
 	"generic": {
 		"rolls": [1, 3],
 		"items": [
+			["book_carpentry", 1, 1, 1],
 			["canned_beans", 4, 1, 1], ["water_bottle", 4, 1, 1], ["bandage", 3, 1, 1],
 			["cereal_bar", 4, 1, 1], ["battery", 3, 1, 1], ["rag", 4, 1, 2],
 			["hammer", 2, 1, 1], ["bat", 1, 1, 1],
@@ -499,6 +510,11 @@ func _build_tools() -> void:
 
 
 func _build_materials() -> void:
+	_add("book_carpentry", "Livro: Carpintaria", "book", 0.5, {"skill": "carpentry", "desc": "Ler dobra o XP de Carpintaria."})
+	_add("book_aim", "Livro: Tiro e Recarga", "book", 0.5, {"skill": "aim", "desc": "Ler dobra o XP de Mira e recarga."})
+	_add("book_stealth", "Livro: Furtividade", "book", 0.5, {"skill": "stealth", "desc": "Ler dobra o XP de Furtividade."})
+	_add("book_firstaid", "Livro: Primeiros Socorros", "book", 0.5, {"skill": "firstaid", "desc": "Ler dobra o XP de Primeiros socorros."})
+	_add("book_mechanics", "Livro: Mecânica", "book", 0.5, {"skill": "mechanics", "desc": "Ler dobra o XP de Mecânica."})
 	_add("rag", "Trapo", "material", 0.05, {"desc": "Vira bandagem (crafting, parte 2)."})
 	_add("circuit", "Placa eletrônica", "material", 0.1)
 	_add("scrap", "Sucata de metal", "material", 0.5)

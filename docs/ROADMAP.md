@@ -39,7 +39,7 @@ Plano baseado em `PROMPT_MASTER.md`, adaptado de Unity (C#) para Godot 4 (GDScri
 ## Fase 7 – Base, veículos e skills (prompts 26 a 28)
 - [ ] Barricadas e construção
 - [ ] Veículos
-- [ ] Habilidades por prática
+- [x] Habilidades por prática
 
 ## Fase 8 – Multiplayer e acabamento (prompts 29 a 35)
 - [ ] Rede, voz, save/load, áudio, eventos, otimização, anti-cheat
@@ -47,7 +47,7 @@ Plano baseado em `PROMPT_MASTER.md`, adaptado de Unity (C#) para Godot 4 (GDScri
 ## Extra – Personagem
 - [x] Boneco articulado com roupas do dia a dia (jogador e zumbis)
 - [x] Customização: gênero, pele, cabelo, roupas; 9 profissões; 15 traços com sistema de pontos
-- [ ] Habilidades por prática (Fase 7) usarão a profissão escolhida
+- [x] Habilidades por prática (Fase 7) usarão a profissão escolhida
 - [x] Modelos low-poly de ~95 itens (armas, latas, garrafas, remédios, ferramentas) no chão e na mão — `scripts/world/item_models.gd`
 - [ ] Trocar por modelos .glb (ex.: Kenney Survival Kit, CC0) quando houver arquivos em assets/items/
 - [x] Armas com modelos .glb reais (assets/items): Colt M1917, S&W Victory, Winchester 1897, M1903A4, M1941 Johnson, M1917 Enfield, M3 Grease Gun, Reising M50, M42 (as 5 últimas novas no jogo)
