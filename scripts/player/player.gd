@@ -229,6 +229,8 @@ func start_build(k: String) -> bool:
 
 
 func try_jump() -> void:
+	if driving != null:
+		return
 	if dead or ui_locked or not is_on_floor() or crouching or exhausted or stamina < JUMP_COST:
 		return
 	velocity.y = JUMP_SPEED
@@ -308,12 +310,46 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	_body.visible = rig.blend < 0.8
+	_body.visible = rig.blend < 0.8 and driving == null
 	_humanoid.animate(Vector2(velocity.x, velocity.z).length(), delta)
+
+
+var driving = null  # Vehicle em que o jogador está
+
+
+func begin_driving(v) -> void:
+	driving = v
+	collision_layer = 0
+	collision_mask = 0
+	_body.visible = false
+
+
+func end_driving(pos: Vector3) -> void:
+	driving = null
+	collision_layer = 2
+	collision_mask = 1 | 4
+	global_position = pos
+	velocity = Vector3.ZERO
+	_body.visible = true
 
 
 func _physics_process(delta: float) -> void:
 	if dead:
+		if driving != null:
+			driving.exit_vehicle()
+		return
+	if driving != null:
+		_attack_cd = maxf(0.0, _attack_cd - delta)
+		var lk := Vector2.ZERO
+		if controls != null:
+			lk = controls.consume_look()
+		if lk != Vector2.ZERO:
+			rig.apply_look(lk)
+		_update_needs(delta)
+		hint_text = driving.status_text()
+		if controls != null:
+			controls.action_label = "SAIR"
+			controls.reload_visible = false
 		return
 	_attack_cd = maxf(0.0, _attack_cd - delta)
 
@@ -496,6 +532,8 @@ func _read_move_input() -> Vector2:
 
 
 func toggle_crouch() -> void:
+	if driving != null:
+		return
 	if dead:
 		return
 	crouching = not crouching
@@ -547,6 +585,13 @@ func _update_target() -> void:
 		if d3 < 2.4 and d3 < best:
 			best = d3
 			_target = st
+	for ve in get_tree().get_nodes_in_group("vehicles"):
+		var off5: Vector3 = ve.global_position - global_position
+		off5.y = 0.0
+		var d5: float = off5.length()
+		if d5 < 3.3 and d5 < best + 0.8:
+			best = d5
+			_target = ve
 	if controls != null:
 		var eq: Dictionary = inventory.equipped_entry()
 		controls.reload_visible = (not eq.is_empty()) and ItemDB.is_firearm(str(eq["id"]))
@@ -554,6 +599,10 @@ func _update_target() -> void:
 		hint_text = ""
 		if controls != null:
 			controls.action_label = "AÇÃO"
+	elif _target.is_in_group("vehicles"):
+		hint_text = _target.status_text()
+		if controls != null:
+			controls.action_label = "ENTRAR"
 	elif _target.is_in_group("faucets"):
 		hint_text = "%s - toque em USAR" % _target.title()
 		if controls != null:
@@ -580,11 +629,16 @@ func _update_target() -> void:
 func _interact() -> void:
 	if dead or ui_locked:
 		return
+	if driving != null:
+		driving.exit_vehicle()
+		return
 	if builder.active:
 		builder.rotate_piece()
 		return
 	if _target == null or not is_instance_valid(_target):
 		GameManager.notify("Nada para usar aqui")
+	elif _target.is_in_group("vehicles"):
+		_target.use(self)
 	elif _target.is_in_group("containers"):
 		container_opened.emit(_target)
 	elif _target.is_in_group("structures") or _target.is_in_group("faucets"):
@@ -838,6 +892,8 @@ func _weapon_stats() -> Dictionary:
 
 
 func _try_attack() -> void:
+	if driving != null:
+		return
 	if dead or ui_locked:
 		return
 	if builder.active:
@@ -1245,6 +1301,8 @@ func take_damage(amount: float) -> void:
 func zombie_hit(amount: float) -> void:
 	if dead:
 		return
+	if driving != null:
+		amount *= 0.3  # dentro do carro apanha menos
 	death_cause = "Os zumbis pegaram você."
 	panic = minf(1.0, panic + 0.25)
 	_humanoid.flinch()

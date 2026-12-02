@@ -12,6 +12,7 @@ extends Node
 const MapBuilder = preload("res://scripts/world/map_builder.gd")
 const ZombieScript = preload("res://scripts/world/zombie.gd")
 const ContainerScript = preload("res://scripts/world/container.gd")
+const VehicleScript = preload("res://scripts/world/vehicle.gd")
 const GroundItemScript = preload("res://scripts/world/ground_item.gd")
 
 const CHUNK := 100.0
@@ -29,6 +30,7 @@ var _lots: Array = []
 var _lots_by_chunk: Dictionary = {}
 var _loaded: Dictionary = {}  # "i,j" -> Node3D
 var _state: Dictionary = {}  # "i,j" -> estado guardado ao descarregar
+var taken_vehicles: Dictionary = {}  # carros já usados (viraram nós do mundo)
 var _queue: Array = []  # chaves de chunk esperando montagem
 var _queued: Dictionary = {}
 var _job: Dictionary = {}
@@ -415,7 +417,7 @@ func _step_lot(lot: Dictionary) -> void:
 			builder.container(Transform3D.IDENTITY, "Caixa de ferramentas", "garage", Vector3(7.5, 0.5, -2.0))
 			builder.pickup("water_bottle", 1, Vector3(2.5, 0.07, 11.8))
 		"truck":
-			builder.car(xf, Color(0.25, 0.48, 0.46), "", true)
+			_spawn_vehicle("truck_start", xf, Color(0.25, 0.48, 0.46), true, 5, true)
 		"house":
 			builder.house(xf)
 		"farmhouse":
@@ -522,7 +524,26 @@ func _step_cars(seed_value: int) -> void:
 		var yaw := (90.0 if horiz else 0.0) + (180.0 if rng.randf() < 0.5 else 0.0) + rng.randf_range(-12.0, 12.0)
 		var pos := Vector3(along, 0.0, lateral) if horiz else Vector3(lateral, 0.0, along)
 		var xf := Transform3D(Basis(Vector3.UP, deg_to_rad(yaw)), pos)
-		builder.car(xf, MapBuilder.CAR_COLORS[rng.randi() % MapBuilder.CAR_COLORS.size()])
+		var col: Color = MapBuilder.CAR_COLORS[rng.randi() % MapBuilder.CAR_COLORS.size()]
+		var vid := "%s_%d_%d" % [_job["key"], int(pos.x), int(pos.z)]
+		if rng.randf() < 0.5:
+			_spawn_vehicle(vid, xf, col, false, rng.randi(), false)
+		else:
+			builder.car(xf, col)
+
+
+## Carro dirigível dentro do chunk (se já foi levado pelo jogador, não aparece de novo).
+func _spawn_vehicle(vid: String, xf: Transform3D, col: Color, is_truck: bool, seed_value: int, friendly: bool) -> void:
+	if taken_vehicles.has(vid):
+		return
+	var v = VehicleScript.new()
+	v.setup(vid, col, is_truck, seed_value)
+	if friendly:
+		v.has_key = true
+		v.fuel = maxf(v.fuel, 12.0)
+	var node: Node3D = _job["node"]
+	node.add_child(v)
+	v.global_transform = xf
 
 
 func _step_loot(seed_value: int) -> void:

@@ -152,10 +152,27 @@ func _build_all() -> void:
 	_add("pickup", _blip(0.12, 740.0, 980.0))
 	_add("click", _click(0.04, 900.0))
 	_add("thunder", _rumble(2.8))
+	_add("engine", _engine_loop(1.0))
 	_add("rain", _noise_loop(2.0, 0.55))
 	_add("wind", _wind_loop(4.0))
 	_add("music_calm", _pad(8.0, [110.0, 130.8125, 164.8125]))  # lá menor, bem lento
 	_add("music_tense", _pad(8.0, [55.0, 58.27, 82.41], true))  # menor com segunda: desconforto
+
+
+## Motor: harmônicas de 48 Hz (ciclos inteiros em 1 s: o loop não estala) com pulsação.
+func _engine_loop(secs: float) -> AudioStreamWAV:
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var f := 48.0
+	for i in n:
+		var t := float(i) / float(RATE)
+		var v := 0.0
+		for k in [1, 2, 3, 4, 6]:
+			v += sin(TAU * f * float(k) * t) / float(k)
+		v *= 0.55 + 0.45 * sin(TAU * 24.0 * t)
+		out[i] = v * 0.22
+	return _make(out, true)
 
 
 func _add(name: String, wav: AudioStreamWAV) -> void:

@@ -108,6 +108,12 @@ func collect_save() -> Dictionary:
 	for st in get_tree().get_nodes_in_group("structures"):
 		sts.append(st.save_data())
 	data["structures"] = sts
+	var vs: Array = []
+	for v in get_tree().get_nodes_in_group("vehicles"):
+		if v._claimed:
+			vs.append(v.save_data())
+	data["vehicles"] = vs
+	data["taken"] = chunks.taken_vehicles.keys()
 	data["rules"] = GameManager.rules
 	data["util"] = {"pod": GameManager.power_off_day, "wod": GameManager.water_off_day, "taps": GameManager.drained_taps.keys()}
 	if _time_weather != null:
@@ -154,6 +160,27 @@ func _apply_utilities(d: Dictionary) -> void:
 	GameManager.drained_taps.clear()
 	for k in d.get("taps", []):
 		GameManager.drained_taps[str(k)] = true
+
+
+func _apply_vehicles(list: Array) -> void:
+	var VehicleScript = preload("res://scripts/world/vehicle.gd")
+	for d in list:
+		var v = VehicleScript.new()
+		var c: Array = d["color"]
+		v.setup(str(d["id"]), Color(c[0], c[1], c[2]), bool(d["truck"]), 1)
+		v.fuel = float(d["fuel"])
+		v.hp = float(d["hp"])
+		v.has_key = bool(d["key"])
+		v._claimed = true
+		add_child(v)
+		v.global_position = SaveManager.unvec(d["pos"])
+		v.rotation.y = float(d["yaw"])
+		if bool(d.get("opened", false)):
+			v.trunk.opened = true
+			v.trunk.contents = d.get("contents", [])
+			if v.trunk._marker != null:
+				v.trunk._marker.queue_free()
+				v.trunk._marker = null
 
 
 func _apply_structures(list: Array) -> void:
@@ -326,7 +353,11 @@ func _spawn_map() -> void:
 	add_child(chunks)
 	if not _save.is_empty():
 		chunks.import_state(_save.get("chunks", {}))
+		for tid in _save.get("taken", []):
+			chunks.taken_vehicles[str(tid)] = true
 	chunks.setup(_player)
+	if not _save.is_empty():
+		_apply_vehicles(_save.get("vehicles", []))
 	# Dois rastejadores perto do início (só em jogo novo)
 	if _save.is_empty():
 		_add_zombie(Vector3(18.0, 0.2, 18.0), true)

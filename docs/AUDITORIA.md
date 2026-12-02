@@ -25,7 +25,7 @@ Engine: Godot 4.3 (os prompts pedem Unity/C#; tudo foi adaptado).
 | 24 | Hordas | 🟡 | Instancing / IA a 2 Hz longe (otimização) |
 | 25 | Combate | ✅ | Equilíbrio no celular |
 | 26 | Barricadas/construção | 🟡 | Barricada, parede e fogueira com prévia, giro, vida e desmontar; faltam portas/janelas das casas, portão, coletor de chuva, cercas |
-| 27 | Veículos | ❌ | Controlador, peças, hotwire, atropelar |
+| 27 | Veículos | ✅ | Carros/caminhonete dirigíveis: combustível (galão), motor com vida, ligação direta (chave de fenda), atropelar, batida, faróis, som, save. Falta: peças/mecânica, outros tipos |
 | 28 | Skills | ❌ | XP por prática, livros |
 | 29 | Multiplayer | ❌ | Netcode |
 | 30 | VOIP / rádio | ❌ | Chat, voz, walkie-talkie |
