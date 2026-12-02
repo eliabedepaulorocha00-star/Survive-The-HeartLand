@@ -439,6 +439,8 @@ func _physics_process(delta: float) -> void:
 	_body.rotation.y = lerp_angle(_body.rotation.y, face_yaw, clampf(12.0 * delta, 0.0, 1.0))
 	_humanoid.pose = "down" if dead else ("crouch" if crouching else "stand")
 	_humanoid.reloading = reload_left > 0.0
+	if "aiming" in _humanoid:
+		_humanoid.aiming = _aim_hold > 0.0 or reload_left > 0.0
 	_humanoid.reload_progress = 1.0 - reload_left / maxf(_reload_total, 0.01)
 	_humanoid.sprinting = sprinting
 	if "airborne" in _humanoid:

@@ -33,6 +33,8 @@ var player_anim: AnimationPlayer
 var _rot: Node3D
 var _model: Node3D
 var _cur_clip: String = ""
+var aiming: bool = false  # arma no ombro (depois de atirar/mirar); senão, "baixo e pronto"
+var _raise: float = 0.0
 var _aim_w: float = 0.0  # peso da mira com as duas mãos
 var _ov_w: float = 0.0  # peso da pose dos braços (mira / guarda)
 var _ov_clip: String = ""
@@ -322,9 +324,16 @@ func _aim_arms(sk: Skeleton3D, w: float) -> void:
 	var sr: Vector3 = sk.get_bone_global_pose(sk.find_bone("R_Upperarm")).origin
 	var sl: Vector3 = sk.get_bone_global_pose(sk.find_bone("L_Upperarm")).origin
 	var mid := (sr + sl) * 0.5
-	# espaço do modelo: frente = +X, direita = +Z, cima = +Y
-	_ik_arm(sk, sk.find_bone("R_Upperarm"), sk.find_bone("R_Forearm"), sk.find_bone("R_Hand"), mid + Vector3(0.27, -0.035, 0.02), Vector3(0.0, -1.0, 0.7))
-	_ik_arm(sk, sk.find_bone("L_Upperarm"), sk.find_bone("L_Forearm"), sk.find_bone("L_Hand"), mid + Vector3(0.25, -0.06, -0.02), Vector3(0.0, -1.0, -0.7))
+	# espaço do modelo: frente = +X, direita = +Z, cima = +Y. A arma fica na linha mão direita -> mão esquerda.
+	# o braço do modelo é curto (0,31 m): as mãos ficam perto do corpo e a arma aponta para a frente
+	var r_low := Vector3(0.15, -0.13, 0.07)
+	var r_hi := Vector3(0.19, 0.0, 0.05)
+	var l_low := Vector3(0.26, -0.115, -0.01)
+	var l_hi := Vector3(0.29, 0.0, -0.01)
+	var rt: Vector3 = mid + r_low.lerp(r_hi, _raise)
+	var lt: Vector3 = mid + l_low.lerp(l_hi, _raise)
+	_ik_arm(sk, sk.find_bone("R_Upperarm"), sk.find_bone("R_Forearm"), sk.find_bone("R_Hand"), rt, Vector3(0.0, -1.0, 0.8))
+	_ik_arm(sk, sk.find_bone("L_Upperarm"), sk.find_bone("L_Forearm"), sk.find_bone("L_Hand"), lt, Vector3(0.0, -1.0, -0.8))
 	for n in names:
 		var bi := sk.find_bone(n)
 		sk.set_bone_pose_rotation(bi, (orig[n] as Quaternion).slerp(sk.get_bone_pose_rotation(bi), w))
@@ -338,6 +347,9 @@ func _place_hand(sk: Skeleton3D) -> void:
 	var hp: Vector3 = xf * sk.get_bone_global_pose(hi).origin
 	var fp: Vector3 = xf * sk.get_bone_global_pose(fi).origin
 	var d := (hp - fp).normalized()
+	if armed == "gun" and _aim_w > 0.5:
+		var a := lerpf(0.12, 0.0, _raise)
+		d = (xf.basis * Vector3(cos(a), sin(a), 0.0)).normalized()
 	var y := -d
 	var fwd: Vector3 = -global_transform.basis.z
 	var up := Vector3.UP
@@ -422,6 +434,7 @@ func animate(speed: float, delta: float) -> void:
 		_swing_p = -1.0
 		_kick = lerpf(_kick, 0.0, 1.0 - exp(-10.0 * delta))
 	_aim_w = lerpf(_aim_w, aim, 1.0 - exp(-10.0 * delta))
+	_raise = lerpf(_raise, 1.0 if (aiming or _attack_kind == "shoot") else 0.0, 1.0 - exp(-9.0 * delta))
 	_set_overlay(ov_clip, ov_t, ov_w, delta)
 
 	# Corpo: inclina ao correr, recua no tiro, projeta no golpe e treme ao levar dano
