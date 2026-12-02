@@ -23,7 +23,14 @@ var _sun: DirectionalLight3D
 var _env: Environment
 var _sky_mat: ProceduralSkyMaterial
 var _time_weather
+var _hills: Node3D
 var _save: Dictionary = {}  # dados do save sendo aplicados (vazio = jogo novo)
+
+
+func _process(_d: float) -> void:
+	# O horizonte acompanha o jogador (fica sempre no limite da névoa)
+	if _hills != null and _player != null and is_instance_valid(_player):
+		_hills.position = Vector3(_player.global_position.x, 0.0, _player.global_position.z)
 
 
 func _ready() -> void:
@@ -233,7 +240,36 @@ func _spawn_time_weather() -> void:
 
 func _build_ground() -> void:
 	# Chão único; estradas, prédios e árvores vêm dos chunks (chunk_manager.gd)
-	_add_box(self, Vector3(760.0, 1.0, 760.0), Vector3(0.0, -0.5, 0.0), Color(0.24, 0.29, 0.17))
+	_add_box(self, Vector3(1400.0, 1.0, 1400.0), Vector3(0.0, -0.5, 0.0), Color(0.24, 0.29, 0.17))
+	_build_hills()
+
+
+## Colinas e mata no horizonte (sem colisão, fora do limite do mapa) para quebrar a linha reta.
+func _build_hills() -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = 77
+	var cols := [Color(0.12, 0.20, 0.10), Color(0.16, 0.24, 0.11), Color(0.10, 0.17, 0.10)]
+	_hills = Node3D.new()
+	add_child(_hills)
+	for i in 40:
+		var a := TAU * float(i) / 40.0 + r.randf_range(-0.05, 0.05)
+		var dist := r.randf_range(165.0, 185.0)
+		var h := r.randf_range(12.0, 30.0)
+		var rad := r.randf_range(26.0, 48.0)
+		var m := MeshInstance3D.new()
+		var c := CylinderMesh.new()
+		c.top_radius = rad * 0.25
+		c.bottom_radius = rad
+		c.height = h
+		c.radial_segments = 8
+		c.rings = 1
+		m.mesh = c
+		var mat := StandardMaterial3D.new()
+		mat.albedo_color = cols[r.randi() % cols.size()]
+		mat.roughness = 1.0
+		m.material_override = mat
+		m.position = Vector3(cos(a) * dist, h * 0.5 - 1.0, sin(a) * dist)
+		_hills.add_child(m)
 
 
 func _build_boundaries() -> void:

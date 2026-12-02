@@ -54,3 +54,8 @@ Engine: Godot 4.3 (os prompts pedem Unity/C#; tudo foi adaptado).
 
 ## Nova partida (prompt 18)
 Tela `lobby_menu.gd`: presets (Fácil/Normal/Difícil/Pesadelo) + regras: população, hordas, velocidade dos zumbis, loot, fome/sede, queda de luz e de água. Regras ficam em `GameManager.rules` e são salvas no save (`rules`).
+
+## Mapa e animações (revisão)
+- Mapa: casas com varanda/cerca/chaminé/caixa de correio/arbusto e posição levemente torta; árvores (pinheiro, carvalho, seca); manchas de grama; postes; calçadas na Rua Principal; pedras; colinas no horizonte que acompanham o jogador.
+- Zumbi agora usa o corpo do herói (`zombie_model.gd`): pele doentia, cabeça torta, corcunda, perna ruim, braços esticados, rastejar. Troca fácil por modelo Mixamo depois.
+- Herói: golpe de arma branca com arco por IK, agachar com joelhos dobrados (IK de pernas), amortecimento no pouso.

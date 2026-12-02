@@ -165,6 +165,13 @@ func _build_layout() -> void:
 
 
 func _lot(type: String, x: float, z: float, yaw: float, r: float, extra: Dictionary = {}) -> void:
+	var sd := hash("%s%d%d" % [type, int(x), int(z)])
+	if type == "house":
+		var jr := RandomNumberGenerator.new()
+		jr.seed = sd
+		x += jr.randf_range(-3.0, 3.0)
+		z += jr.randf_range(-2.0, 2.0)
+		yaw += jr.randf_range(-5.0, 5.0)
 	_lots.append({"type": type, "x": x, "z": z, "yaw": yaw, "r": r, "extra": extra, "seed": hash("%s%d%d" % [type, int(x), int(z)])})
 
 
@@ -287,6 +294,7 @@ func _start_job(k: String) -> void:
 	_job = {"key": k, "i": c.x, "j": c.y, "node": node, "n": 0, "steps": [], "state": st}
 	var steps: Array = _job["steps"]
 	steps.append(_step_roads)
+	steps.append(_step_dress.bind(hash(k) + 31))
 	for lot in _lots_by_chunk.get(k, []):
 		steps.append(_step_lot.bind(lot))
 	var trees := _tree_count(c.x, c.y)
@@ -339,6 +347,61 @@ func _step_roads() -> void:
 				else:
 					builder.dash(c, p, false)
 				p += 6.0
+
+
+## Terreno vivo: manchas de grama/terra, postes ao longo das ruas, calçadas na cidade, pedras.
+func _step_dress(seed_value: int) -> void:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_value
+	builder.rng.seed = seed_value
+	var rect := _bounds()
+	var near := _near_lots()
+	var tones := [Color(0.20, 0.27, 0.14), Color(0.27, 0.32, 0.16), Color(0.31, 0.31, 0.17), Color(0.22, 0.25, 0.13), Color(0.33, 0.28, 0.17)]
+	var cell := 20.0
+	for ix in 5:
+		for iz in 5:
+			if rng.randf() < 0.3:
+				continue
+			var w := rng.randf_range(9.0, 18.0)
+			var d := rng.randf_range(9.0, 18.0)
+			var cx := rect.position.x + (float(ix) + 0.5) * cell + rng.randf_range(-1.0, 1.0)
+			var cz := rect.position.y + (float(iz) + 0.5) * cell + rng.randf_range(-1.0, 1.0)
+			if not _is_free(cx, cz, 6.0, near):
+				continue
+			builder.box(Transform3D.IDENTITY, Vector3(w, 0.012, d), Vector3(cx, 0.006, cz), tones[rng.randi() % tones.size()], false)
+	for r in _roads:
+		var horiz: bool = r["h"]
+		var c: float = r["c"]
+		var half: float = float(r["w"]) * 0.5
+		var lo := maxf(float(r["a"]), (rect.position.x if horiz else rect.position.y))
+		var hi := minf(float(r["b"]), (rect.end.x if horiz else rect.end.y))
+		var perp_lo := rect.position.y if horiz else rect.position.x
+		var perp_hi := rect.end.y if horiz else rect.end.x
+		if hi <= lo or c + half < perp_lo or c - half > perp_hi:
+			continue
+		if float(r["w"]) < 6.0:
+			continue
+		var in_town: bool = r["w"] <= 7.0 and not (horiz and float(r["c"]) == 8.0)
+		var p := ceilf(lo / 40.0) * 40.0
+		var side := 1.0
+		while p < hi:
+			var off := half + 2.2
+			var pos := Vector3(p, 0.0, c + side * off) if horiz else Vector3(c + side * off, 0.0, p)
+			if pos.x > rect.position.x and pos.x < rect.end.x and pos.z > rect.position.y and pos.z < rect.end.y:
+				builder.pole(pos, horiz)
+			side = -side
+			p += 40.0
+		if in_town and not horiz:
+			var a2 := maxf(lo, 30.0)
+			if hi > a2:
+				for sx in [-1.0, 1.0]:
+					var xc: float = c + sx * (half + 0.9)
+					builder.box(Transform3D.IDENTITY, Vector3(1.8, 0.07, hi - a2), Vector3(xc, 0.035, (a2 + hi) * 0.5), Color(0.36, 0.35, 0.33), false)
+	for n in 5:
+		var x := rng.randf_range(rect.position.x + 2.0, rect.end.x - 2.0)
+		var z := rng.randf_range(rect.position.y + 2.0, rect.end.y - 2.0)
+		if _is_free(x, z, 4.0, near):
+			builder.rock(Vector3(x, 0.0, z), rng.randf_range(0.6, 1.6))
 
 
 func _step_lot(lot: Dictionary) -> void:

@@ -23,7 +23,7 @@ const ATTACK_COOLDOWN := 1.3
 const GRAVITY := 22.0
 const FAR_DISTANCE := 40.0
 const FAR_TICK := 0.5
-const HumanoidScript = preload("res://scripts/world/humanoid.gd")
+const HumanoidScript = preload("res://scripts/world/zombie_model.gd")
 
 var health: float = 100.0
 var state: int = State.IDLE

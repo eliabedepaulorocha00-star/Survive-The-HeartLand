@@ -216,9 +216,20 @@ func tree(pos: Vector3, s: float) -> void:
 	var t := Transform3D(Basis().scaled(Vector3(s, s, s)), pos)
 	cyl(t, 0.2, 0.3, 4.0, Vector3(0.0, 2.0, 0.0), Color(0.28, 0.20, 0.13), Vector3.ZERO, 6)
 	var tone := rng.randi() % 3
-	var green := Color(0.10, 0.25 + 0.04 * float(tone), 0.14)
-	cyl(t, 0.0, 2.0, 3.2, Vector3(0.0, 3.6, 0.0), green, Vector3.ZERO, 7)
-	cyl(t, 0.0, 1.4, 3.2, Vector3(0.0, 5.4, 0.0), green, Vector3.ZERO, 7)
+	var kind := rng.randi() % 4
+	if kind == 0:
+		# carvalho de copa redonda
+		var leaf: Color = [Color(0.20, 0.36, 0.14), Color(0.30, 0.38, 0.12), Color(0.46, 0.32, 0.10)][tone]
+		cyl(t, 1.2, 2.0, 2.2, Vector3(0.0, 4.2, 0.0), leaf, Vector3.ZERO, 7)
+		cyl(t, 0.5, 1.3, 1.6, Vector3(0.0, 5.7, 0.0), leaf.lightened(0.08), Vector3.ZERO, 7)
+	elif kind == 1:
+		# árvore morta / seca
+		cyl(t, 0.08, 0.2, 2.4, Vector3(0.0, 5.0, 0.0), Color(0.28, 0.20, 0.13), Vector3.ZERO, 5)
+		cyl(t, 0.05, 0.08, 1.6, Vector3(0.7, 4.4, 0.0), Color(0.28, 0.20, 0.13), Vector3(0.0, 0.0, -55.0), 4)
+	else:
+		var green := Color(0.10, 0.25 + 0.04 * float(tone), 0.14)
+		cyl(t, 0.0, 2.0, 3.2, Vector3(0.0, 3.6, 0.0), green, Vector3.ZERO, 7)
+		cyl(t, 0.0, 1.4, 3.2, Vector3(0.0, 5.4, 0.0), green, Vector3.ZERO, 7)
 	if not _shapes.has("tree"):
 		var sh := CylinderShape3D.new()
 		sh.radius = 0.3
@@ -228,6 +239,28 @@ func tree(pos: Vector3, s: float) -> void:
 	cs.shape = _shapes["tree"]
 	cs.transform = Transform3D(Basis().scaled(Vector3(s, s, s)), pos + Vector3(0.0, 2.0 * s, 0.0))
 	body.add_child(cs)
+
+
+## Poste de luz/telefone na beira da estrada.
+func pole(pos: Vector3, along_x: bool) -> void:
+	cyl(Transform3D.IDENTITY, 0.12, 0.16, 8.0, pos + Vector3(0.0, 4.0, 0.0), Color(0.30, 0.22, 0.15), Vector3.ZERO, 6)
+	var bar := Vector3(0.12, 0.12, 2.0) if along_x else Vector3(2.0, 0.12, 0.12)
+	box(Transform3D.IDENTITY, bar, pos + Vector3(0.0, 7.6, 0.0), Color(0.30, 0.22, 0.15), false)
+	var cs := CollisionShape3D.new()
+	if not _shapes.has("pole"):
+		var sh := CylinderShape3D.new()
+		sh.radius = 0.2
+		sh.height = 4.0
+		_shapes["pole"] = sh
+	cs.shape = _shapes["pole"]
+	cs.position = pos + Vector3(0.0, 2.0, 0.0)
+	body.add_child(cs)
+
+
+func rock(pos: Vector3, s: float) -> void:
+	var g := Color(0.38, 0.37, 0.34).lerp(Color(0.30, 0.29, 0.27), rng.randf())
+	var t := Transform3D(Basis.from_euler(Vector3(rng.randf() * 0.4, rng.randf() * TAU, rng.randf() * 0.4)).scaled(Vector3(s, s * 0.6, s)), pos)
+	box(t, Vector3(1.0, 1.0, 1.0), Vector3(0.0, 0.3, 0.0), g, false)
 
 
 func field(xf: Transform3D, w: float, d: float, color: Color) -> void:
@@ -323,6 +356,44 @@ func house(xf: Transform3D, w: float = 0.0, d: float = 0.0, wall_override: Color
 		container(xf, "Caixa de ferramentas", "garage", Vector3(w * 0.5 + 2.0, 0.5, 0.0))
 	if rng.randf() < 0.3:
 		pickup("canned_beans", 1, xf * Vector3(1.0, 0.07, 1.5))
+	house_extras(xf, w, d, wall)
+
+
+## Detalhes de fora: gramado, varanda, chaminé, cerca branca, caixa de correio.
+func house_extras(xf: Transform3D, w: float, d: float, wall: Color) -> void:
+	var r2 := RandomNumberGenerator.new()
+	r2.seed = rng.seed + 99
+	var lawn := Color(0.27, 0.34, 0.18).lerp(Color(0.34, 0.33, 0.18), r2.randf())
+	box(xf, Vector3(w + 8.0, 0.02, d + 10.0), Vector3(0.0, 0.012, 3.0), lawn, false)
+	# varanda coberta
+	if r2.randf() < 0.6:
+		var pw := minf(w * 0.55, 5.0)
+		box(xf, Vector3(pw, 0.2, 1.8), Vector3(0.0, 0.1, d * 0.5 + 0.95), WOOD.lightened(0.1), false)
+		for sx in [-1.0, 1.0]:
+			box(xf, Vector3(0.14, 2.6, 0.14), Vector3(sx * (pw * 0.5 - 0.1), 1.4, d * 0.5 + 1.75), Color(0.85, 0.84, 0.80))
+		box(xf, Vector3(pw + 0.4, 0.14, 2.2), Vector3(0.0, 2.75, d * 0.5 + 1.0), ROOFS[r2.randi() % ROOFS.size()], false)
+	# chaminé de tijolo
+	if r2.randf() < 0.55:
+		box(xf, Vector3(0.8, 2.4, 0.8), Vector3(w * 0.5 - 1.2, 4.6, -d * 0.15), Color(0.45, 0.22, 0.17), false)
+	# cerca baixa dos dois lados do caminho
+	if r2.randf() < 0.5:
+		var fz := d * 0.5 + 4.5
+		var half := w * 0.5 + 3.5
+		var fc := Color(0.86, 0.85, 0.80)
+		for sx in [-1.0, 1.0]:
+			var len := half - 1.6
+			box(xf, Vector3(len, 0.08, 0.06), Vector3(sx * (1.6 + len * 0.5), 0.75, fz), fc, false)
+			box(xf, Vector3(len, 0.08, 0.06), Vector3(sx * (1.6 + len * 0.5), 0.4, fz), fc, false)
+			var n := int(len / 0.9)
+			for k in n:
+				box(xf, Vector3(0.1, 0.9, 0.05), Vector3(sx * (1.7 + float(k) * 0.9), 0.45, fz), fc, false)
+	# caixa de correio
+	if r2.randf() < 0.7:
+		box(xf, Vector3(0.1, 1.0, 0.1), Vector3(2.6, 0.5, d * 0.5 + 5.2), WOOD, false)
+		box(xf, Vector3(0.35, 0.28, 0.5), Vector3(2.6, 1.1, d * 0.5 + 5.2), Color(0.2, 0.25, 0.4), false)
+	# arbusto ao lado da porta
+	if r2.randf() < 0.6:
+		cyl(xf, 0.5, 0.7, 0.9, Vector3(-w * 0.5 + 1.0, 0.45, d * 0.5 + 0.7), Color(0.14, 0.30, 0.15), Vector3.ZERO, 6)
 
 
 # --- Comércio ---

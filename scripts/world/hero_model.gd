@@ -42,6 +42,9 @@ var _kick: float = 0.0
 var _dead_started: bool = false
 var _crouch_k: float = 0.0
 var _mod: SkeletonModifier3D
+var _swing_p: float = -1.0
+var _land_k: float = 0.0
+var _was_air: bool = false
 const ARM_BONES := ["L_Clavicle", "L_Upperarm", "L_Forearm", "L_Hand", "R_Clavicle", "R_Upperarm", "R_Forearm", "R_Hand"]
 const HAND_BACK := 0.30  # a arma fica a esta distância (m) do ponto de pivô, na direção do antebraço
 
@@ -161,8 +164,13 @@ func _apply_overlay(sk: Skeleton3D) -> void:
 				continue
 			var q: Quaternion = an.rotation_track_interpolate(tr, _ov_t)
 			sk.set_bone_pose_rotation(bi, sk.get_bone_pose_rotation(bi).slerp(q, _ov_w))
+	var dip := maxf(_crouch_k, _land_k)
+	if dip > 0.01:
+		_crouch_legs(sk, dip)
 	if _aim_w > 0.01:
 		_aim_arms(sk, _aim_w)
+	if _swing_p >= 0.0:
+		_swing_arms(sk, _swing_p)
 	_personality(sk)
 	_place_hand(sk)
 
@@ -248,6 +256,64 @@ func _ik_arm(sk: Skeleton3D, up_i: int, fo_i: int, hand_i: int, target: Vector3,
 	_point_bone(sk, fo_i, hand_i, (a + dir * dist) - b2)
 
 
+## Agachar / amortecer o pouso: desce o quadril e dobra os joelhos mantendo os pés onde estavam.
+func _crouch_legs(sk: Skeleton3D, k: float) -> void:
+	var hip := sk.find_bone("Hip")
+	var root := sk.get_bone_parent(hip)
+	var feet := {}
+	for side in ["L", "R"]:
+		var fi := sk.find_bone(side + "_Foot")
+		feet[side] = sk.get_bone_global_pose(fi)
+	var hg: Transform3D = sk.get_bone_global_pose(hip)
+	var rg: Transform3D = sk.get_bone_global_pose(root)
+	var target: Vector3 = hg.origin + Vector3(0.0, -0.13 * k, -0.01 * k)
+	sk.set_bone_pose_position(hip, rg.affine_inverse() * target)
+	for side in ["L", "R"]:
+		var th := sk.find_bone(side + "_Thigh")
+		var ca := sk.find_bone(side + "_Calf")
+		var fo := sk.find_bone(side + "_Foot")
+		var ft: Transform3D = feet[side]
+		_ik_arm(sk, th, ca, fo, ft.origin, Vector3(1.0, 0.0, 0.0))
+		# o pé continua apoiado no chão
+		var pb: Basis = sk.get_bone_global_pose(ca).basis
+		sk.set_bone_pose_rotation(fo, (pb.inverse() * ft.basis).get_rotation_quaternion())
+
+
+## Golpe de arma branca: guarda -> arma para trás do ombro -> arco diagonal -> recupera.
+func _swing_arms(sk: Skeleton3D, p: float) -> void:
+	var keys := [
+		[0.0, Vector3(0.28, -0.12, 0.12)],
+		[0.30, Vector3(-0.02, 0.16, 0.30)],
+		[0.48, Vector3(0.40, 0.10, 0.06)],
+		[0.66, Vector3(0.34, -0.32, -0.22)],
+		[1.0, Vector3(0.28, -0.12, 0.12)],
+	]
+	var pos: Vector3 = keys[0][1]
+	for i in range(keys.size() - 1):
+		var t0: float = keys[i][0]
+		var t1: float = keys[i + 1][0]
+		if p >= t0 and p <= t1:
+			var u := (p - t0) / (t1 - t0)
+			u = u * u * (3.0 - 2.0 * u) if i != 1 else u * u  # o golpe acelera
+			pos = (keys[i][1] as Vector3).lerp(keys[i + 1][1], u)
+			break
+	var sr: Vector3 = sk.get_bone_global_pose(sk.find_bone("R_Upperarm")).origin
+	var sl: Vector3 = sk.get_bone_global_pose(sk.find_bone("L_Upperarm")).origin
+	var mid := (sr + sl) * 0.5
+	_ik_arm(sk, sk.find_bone("R_Upperarm"), sk.find_bone("R_Forearm"), sk.find_bone("R_Hand"), mid + pos, Vector3(0.0, -0.4, 1.0))
+	_ik_arm(sk, sk.find_bone("L_Upperarm"), sk.find_bone("L_Forearm"), sk.find_bone("L_Hand"), mid + pos + Vector3(0.0, -0.04, -0.15), Vector3(0.0, -1.0, -0.8))
+	# tronco acompanha: gira para trás na preparação e para frente no golpe
+	var tw := 0.0
+	if p < 0.3:
+		tw = lerpf(0.0, 0.5, p / 0.3)
+	elif p < 0.66:
+		tw = lerpf(0.5, -0.55, (p - 0.3) / 0.36)
+	else:
+		tw = lerpf(-0.55, 0.0, (p - 0.66) / 0.34)
+	_twist(sk, "Waist", Vector3(0, 1, 0), tw * 0.6)
+	_twist(sk, "Spine02", Vector3(0, 1, 0), tw * 0.4)
+
+
 func _aim_arms(sk: Skeleton3D, w: float) -> void:
 	var names := ["R_Upperarm", "R_Forearm", "L_Upperarm", "L_Forearm", "R_Hand", "L_Hand"]
 	var orig := {}
@@ -305,15 +371,19 @@ func animate(speed: float, delta: float) -> void:
 	_crouch_k = lerpf(_crouch_k, 1.0 if crouch else 0.0, 1.0 - exp(-8.0 * delta))
 
 	# Base: locomoção (ou pulo)
+	if _was_air and not airborne:
+		_land_k = 1.0
+	_was_air = airborne
+	_land_k = maxf(0.0, _land_k - delta * 4.5)
 	if airborne:
 		play("jump", 0.1, 1.2)
 		if player_anim.current_animation_position > 1.1:
 			player_anim.seek(1.1)
 	elif crouch:
 		if speed > 0.4:
-			play("run", 0.2, 0.45)
+			play("walk", 0.25, clampf(speed / 3.2, 0.5, 1.0) * 0.8)
 		else:
-			play("run", 0.2, 0.0)
+			play("idle", 0.3)
 	elif speed > 4.5:
 		play("run", 0.2, clampf(speed / 6.0, 0.75, 1.3) * (1.0 - 0.2 * tired))
 	elif speed > 0.4:
@@ -335,7 +405,10 @@ func animate(speed: float, delta: float) -> void:
 	if _attack_kind != "":
 		_attack_t += delta
 		var p := clampf(_attack_t / _attack_dur, 0.0, 1.0)
-		if _attack_kind == "swing" or _attack_kind == "stomp":
+		if _attack_kind == "swing":
+			_swing_p = p
+			_kick = sin(p * PI) * 0.3
+		elif _attack_kind == "stomp":
 			ov_clip = "slash"
 			ov_t = lerpf(1.0, 3.0, p)
 			ov_w = 1.0
@@ -344,7 +417,9 @@ func animate(speed: float, delta: float) -> void:
 			_kick = (1.0 - p) * 0.12
 		if p >= 1.0:
 			_attack_kind = ""
+			_swing_p = -1.0
 	else:
+		_swing_p = -1.0
 		_kick = lerpf(_kick, 0.0, 1.0 - exp(-10.0 * delta))
 	_aim_w = lerpf(_aim_w, aim, 1.0 - exp(-10.0 * delta))
 	_set_overlay(ov_clip, ov_t, ov_w, delta)
