@@ -28,6 +28,74 @@ func build(a: Dictionary, _backpack: bool = false) -> void:
 				var d: StandardMaterial3D = m.duplicate()
 				d.albedo_color = tint
 				mi.set_surface_override_material(s, d)
+	_dress(r)
+
+
+## Roupas simples presas aos ossos (o corpo base só tem pele e bermuda) e manchas de sangue.
+func _holder(bone: String) -> Node3D:
+	var att := BoneAttachment3D.new()
+	att.bone_name = bone
+	skeleton.add_child(att)
+	var h := Node3D.new()
+	h.basis = skeleton.get_bone_global_rest(skeleton.find_bone(bone)).basis.inverse()
+	att.add_child(h)
+	return h
+
+
+func _piece(h: Node3D, mesh: Mesh, pos: Vector3, color: Color, rot_x: float = 0.0) -> void:
+	var mi := MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.position = pos
+	mi.rotation.x = rot_x
+	var m := StandardMaterial3D.new()
+	m.albedo_color = color
+	m.roughness = 1.0
+	mi.material_override = m
+	h.add_child(mi)
+
+
+func _bx(x: float, y: float, z: float) -> BoxMesh:
+	var b := BoxMesh.new()
+	b.size = Vector3(x, y, z)
+	return b
+
+
+func _cy(rt: float, rb: float, hh: float) -> CylinderMesh:
+	var c := CylinderMesh.new()
+	c.top_radius = rt
+	c.bottom_radius = rb
+	c.height = hh
+	c.radial_segments = 8
+	c.rings = 1
+	return c
+
+
+func _dress(r: RandomNumberGenerator) -> void:
+	var shirts := [Color(0.50, 0.20, 0.18), Color(0.25, 0.30, 0.40), Color(0.35, 0.35, 0.30), Color(0.60, 0.58, 0.50), Color(0.20, 0.30, 0.22), Color(0.15, 0.15, 0.16)]
+	var jeans := [Color(0.18, 0.22, 0.33), Color(0.25, 0.22, 0.18), Color(0.12, 0.12, 0.13), Color(0.30, 0.28, 0.20)]
+	var dirt := r.randf_range(0.15, 0.4)
+	var blood := Color(0.30, 0.03, 0.03)
+	if r.randf() < 0.85:
+		var sc: Color = shirts[r.randi() % shirts.size()].darkened(dirt)
+		var h := _holder("Spine01")
+		_piece(h, _bx(0.16, 0.26, 0.25), Vector3(0.0, 0.08, 0.0), sc)
+		if r.randf() < 0.5:
+			_piece(h, _bx(0.18, 0.05, 0.22), Vector3(0.0, -0.07, 0.0), sc.darkened(0.15))  # barra rasgada
+		for i in r.randi_range(1, 3):
+			_piece(h, _bx(0.005, r.randf_range(0.03, 0.08), r.randf_range(0.03, 0.07)), Vector3(0.082, r.randf_range(0.0, 0.16), r.randf_range(-0.09, 0.09)), blood)
+		for side in ["L", "R"]:
+			var ha := _holder(side + "_Upperarm")
+			_piece(ha, _cy(0.045, 0.04, 0.13), Vector3(0.0, 0.0, 0.065 if side == "R" else -0.065), sc, PI * 0.5)
+	if r.randf() < 0.8:
+		var pc: Color = jeans[r.randi() % jeans.size()].darkened(dirt)
+		for side in ["L", "R"]:
+			var ht := _holder(side + "_Thigh")
+			_piece(ht, _cy(0.075, 0.062, 0.22), Vector3(0.0, -0.11, 0.0), pc)
+			if r.randf() < 0.8:
+				var hc := _holder(side + "_Calf")
+				_piece(hc, _cy(0.058, 0.05, 0.2), Vector3(0.0, -0.10, 0.0), pc)
+	var hh := _holder("Head")
+	_piece(hh, _bx(0.01, 0.03, 0.05), Vector3(0.075, -0.02, 0.0), blood)
 
 
 func _apply_overlay(sk: Skeleton3D) -> void:
