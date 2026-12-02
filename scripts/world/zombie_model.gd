@@ -17,7 +17,9 @@ func build(a: Dictionary, _backpack: bool = false) -> void:
 	_head_tilt = r.randf_range(-0.45, 0.45)
 	_hunch = r.randf_range(0.12, 0.3)
 	_gait = r.randf_range(0.8, 1.15)
-	_rot.scale = Vector3.ONE * HEIGHT * r.randf_range(0.94, 1.07)
+	var gh := r.randf_range(0.92, 1.08)
+	var gg := r.randf_range(0.88, 1.22)
+	_rot.scale = Vector3(gg, gh, gg) * HEIGHT
 	var tints := [Color(0.48, 0.66, 0.42), Color(0.60, 0.68, 0.58), Color(0.45, 0.58, 0.58), Color(0.66, 0.52, 0.46), Color(0.58, 0.64, 0.36)]
 	var tint: Color = tints[r.randi() % tints.size()]
 	for mi in _model.find_children("*", "MeshInstance3D", true, false):
@@ -28,7 +30,7 @@ func build(a: Dictionary, _backpack: bool = false) -> void:
 				var d: StandardMaterial3D = m.duplicate()
 				d.albedo_color = tint
 				mi.set_surface_override_material(s, d)
-	_dress(r)
+	_dress(r, tint)
 
 
 ## Roupas simples presas aos ossos (o corpo base só tem pele e bermuda) e manchas de sangue.
@@ -60,6 +62,15 @@ func _bx(x: float, y: float, z: float) -> BoxMesh:
 	return b
 
 
+func _sph(r: float, hgt: float) -> SphereMesh:
+	var m := SphereMesh.new()
+	m.radius = r
+	m.height = hgt * 2.0
+	m.radial_segments = 8
+	m.rings = 4
+	return m
+
+
 func _cy(rt: float, rb: float, hh: float) -> CylinderMesh:
 	var c := CylinderMesh.new()
 	c.top_radius = rt
@@ -70,7 +81,7 @@ func _cy(rt: float, rb: float, hh: float) -> CylinderMesh:
 	return c
 
 
-func _dress(r: RandomNumberGenerator) -> void:
+func _dress(r: RandomNumberGenerator, skin_tint: Color) -> void:
 	var shirts := [Color(0.50, 0.20, 0.18), Color(0.25, 0.30, 0.40), Color(0.35, 0.35, 0.30), Color(0.60, 0.58, 0.50), Color(0.20, 0.30, 0.22), Color(0.15, 0.15, 0.16)]
 	var jeans := [Color(0.18, 0.22, 0.33), Color(0.25, 0.22, 0.18), Color(0.12, 0.12, 0.13), Color(0.30, 0.28, 0.20)]
 	var dirt := r.randf_range(0.15, 0.4)
@@ -95,6 +106,27 @@ func _dress(r: RandomNumberGenerator) -> void:
 				var hc := _holder(side + "_Calf")
 				_piece(hc, _cy(0.058, 0.05, 0.2), Vector3(0.0, -0.10, 0.0), pc)
 	var hh := _holder("Head")
+	var skin := skin_tint * Color(0.85, 0.70, 0.62)
+	var hair := [Color(0.10, 0.08, 0.07), Color(0.35, 0.25, 0.12), Color(0.55, 0.52, 0.48), Color(0.45, 0.18, 0.08)]
+	var roll := r.randf()
+	if roll < 0.25:
+		pass  # cabelo original
+	elif roll < 0.45:
+		_piece(hh, _sph(0.118, 0.105), Vector3(0.0, 0.095, 0.0), skin)  # careca: cobre o cabelo
+	elif roll < 0.65:
+		var cc: Color = shirts[r.randi() % shirts.size()].darkened(0.2)
+		_piece(hh, _sph(0.122, 0.09), Vector3(0.0, 0.115, 0.0), cc)
+		_piece(hh, _bx(0.10, 0.015, 0.16), Vector3(0.11, 0.095, 0.0), cc.darkened(0.2))  # aba
+	elif roll < 0.8:
+		_piece(hh, _sph(0.125, 0.10), Vector3(0.0, 0.12, 0.0), shirts[r.randi() % shirts.size()].darkened(0.25))  # gorro
+	elif roll < 0.9:
+		var hc: Color = hair[r.randi() % hair.size()]
+		_piece(hh, _sph(0.122, 0.10), Vector3(0.0, 0.115, 0.0), hc)
+		_piece(hh, _bx(0.05, 0.24, 0.17), Vector3(-0.085, 0.0, 0.0), hc)  # cabelo comprido
+	else:
+		_piece(hh, _sph(0.14, 0.14), Vector3(-0.015, 0.09, 0.0), shirts[r.randi() % shirts.size()].darkened(0.3))  # capuz
+	if r.randf() < 0.35:
+		_piece(hh, _bx(0.012, 0.03, 0.07), Vector3(0.078, 0.065, 0.0), Color(0.05, 0.04, 0.04))  # olhos cobertos de sangue seco
 	_piece(hh, _bx(0.01, 0.03, 0.05), Vector3(0.075, -0.02, 0.0), blood)
 
 
