@@ -111,7 +111,7 @@ const LOOT := {
 		"items": [
 			["book_aim", 1, 1, 1],
 			["pistol", 6, 1, 1], ["ammo_9mm", 10, 8, 20], ["revolver", 3, 1, 1], ["sw_victory", 3, 1, 1], ["m3_grease", 1, 1, 1], ["reising", 1, 1, 1],
-			["ammo_38", 6, 6, 12], ["shotgun", 3, 1, 1], ["ammo_12ga", 7, 4, 10],
+			["ammo_38", 6, 6, 12], ["shotgun", 3, 1, 1], ["stevens_620", 1, 1, 1], ["ammo_12ga", 7, 4, 10],
 			["flashlight", 6, 1, 1], ["bandage", 4, 1, 2], ["first_aid_kit", 3, 1, 1],
 			["crowbar", 3, 1, 1], ["radio", 4, 1, 1], ["battery", 5, 1, 3],
 			["chocolate", 3, 1, 1], ["donut", 6, 1, 2],
@@ -136,7 +136,7 @@ const LOOT := {
 			["plank", 4, 1, 1], ["gas_can", 5, 1, 1], ["corn_cob", 8, 1, 3],
 			["potato", 6, 1, 3], ["carrot", 4, 1, 2], ["apple", 4, 1, 3],
 			["tomato", 4, 1, 2], ["egg", 5, 1, 4], ["milk", 3, 1, 1],
-			["hunting_rifle", 1, 1, 1], ["enfield", 1, 1, 1], ["m42", 1, 1, 1], ["ammo_3006", 2, 3, 8], ["shotgun", 1, 1, 1],
+			["hunting_rifle", 1, 1, 1], ["enfield", 1, 1, 1], ["m42", 1, 1, 1], ["stevens_620", 1, 1, 1], ["remington_11", 1, 1, 1], ["ammo_3006", 2, 3, 8], ["shotgun", 1, 1, 1],
 			["ammo_12ga", 3, 3, 8], ["rifle_22", 2, 1, 1], ["ammo_22", 4, 6, 15],
 			["bourbon", 3, 1, 1], ["water_bottle", 4, 1, 1], ["jeans", 3, 1, 1],
 			["tshirt", 3, 1, 1], ["sweet_tea", 3, 1, 1], ["machete", 2, 1, 1],
@@ -410,6 +410,8 @@ func _build_firearms() -> void:
 	_gun("revolver", "Revólver .38", 1.0, "ammo_38", 6, 45.0, 0.22, "Seis tiros e muita fé.", {"cd": 0.5, "reload": 2.8, "recoil": 5.5, "spread": 1.4, "noise": 100.0})
 	_gun("pistol", "Pistola 9mm", 0.9, "ammo_9mm", 15, 35.0, 0.22, "Carregador grande, dano médio.", {"cd": 0.28, "reload": 1.6, "recoil": 3.2, "spread": 2.0, "noise": 90.0})
 	_gun("shotgun", "Espingarda calibre 12", 3.2, "ammo_12ga", 5, 20.0, 0.9, "8 chumbos por tiro, atinge vários zumbis. Barulhenta.", {"cd": 0.95, "reload": 3.4, "pellets": 8, "pierce": 1, "recoil": 9.0, "spread": 6.0, "noise": 140.0, "range": 24.0})
+	_gun("stevens_620", "Espingarda Stevens 620A", 3.4, "ammo_12ga", 5, 21.0, 0.95, "Pump-action de calibre 12. 8 chumbos por tiro.", {"cd": 0.9, "reload": 3.3, "pellets": 8, "pierce": 1, "recoil": 9.0, "spread": 5.5, "noise": 140.0, "range": 25.0})
+	_gun("remington_11", "Espingarda Remington 11", 3.6, "ammo_12ga", 4, 18.0, 0.95, "Semiautomática: atira rápido, mas só cabem 4 cartuchos.", {"cd": 0.55, "reload": 3.0, "pellets": 8, "pierce": 1, "recoil": 8.0, "spread": 6.5, "noise": 140.0, "range": 22.0})
 	_gun("hunting_rifle", "Rifle de caça .30-06", 3.6, "ammo_3006", 5, 110.0, 0.95, "Alcance e dano; atravessa até 2 zumbis. Se ouve a 200 m.", {"cd": 1.1, "reload": 3.0, "pierce": 2, "recoil": 7.0, "spread": 0.6, "noise": 200.0, "range": 90.0})
 	_gun("rifle_22", "Rifle .22", 2.5, "ammo_22", 10, 28.0, 0.8, "Fraco, mas faz pouco barulho e tem muita munição.", {"cd": 0.5, "reload": 2.2, "recoil": 2.2, "spread": 0.8, "noise": 45.0, "range": 60.0})
 

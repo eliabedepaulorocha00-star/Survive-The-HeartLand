@@ -112,7 +112,7 @@ func _build_body() -> void:
 	var sh := BoxShape3D.new()
 	sh.size = Vector3(sz.x - 0.1, minf(sz.y, 1.5) - 0.2, sz.z - 0.1)
 	cs.shape = sh
-	cs.position = Vector3(0.0, 0.2 + sh.size.y * 0.5, 0.0)
+	cs.position = Vector3(0.0, 0.1 + sh.size.y * 0.5, 0.0)
 	add_child(cs)
 
 
@@ -301,8 +301,8 @@ func _update_driver(_delta: float) -> void:
 	var p = driver
 	if p.rig.is_first_person():
 		var seat: Vector3 = model_data["seat"]
-		p.global_position = global_position + global_transform.basis * Vector3(seat.x, 0.0, seat.z)
-		p.rig.target_height = 1.3
+		p.global_position = global_position + global_transform.basis * Vector3(seat.x, 0.0, seat.z + 0.14)
+		p.rig.target_height = 1.36
 	else:
 		p.global_position = global_position + Vector3(0.0, 0.6, 0.0)
 		p.rig.target_height = 1.55

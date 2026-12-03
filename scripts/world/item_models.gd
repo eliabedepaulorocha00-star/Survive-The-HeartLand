@@ -200,6 +200,8 @@ const GLB := {
 	"m3_grease": ["M3_Grease_Gun", Vector3(0, 0, 1), 0.57, 0.25, 0.28],
 	"reising": ["Reising_M50_SMG", Vector3(-1, 0, 0), 0.80, 0.31, 0.30],
 	"m42": ["United_Defense_M42", Vector3(-1, 0, 0), 0.80, 0.30, 0.35],
+	"stevens_620": ["Stevens_Model_620A", Vector3(-0.5593, 0.3639, -0.7448), 1.15, 0.30, 0.42],
+	"remington_11": ["Remington_Model_11", Vector3(0.0, 0.0846, -0.9964), 1.10, 0.30, 0.38],
 }
 static var _glb_xf: Dictionary = {}
 static var _spec_cache: Dictionary = {}

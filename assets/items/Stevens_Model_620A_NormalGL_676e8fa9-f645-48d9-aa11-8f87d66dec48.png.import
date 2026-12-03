@@ -1,0 +1,37 @@
+[remap]
+
+importer="texture"
+type="CompressedTexture2D"
+uid="uid://c20k8i1rfhqig"
+path="res://.godot/imported/Stevens_Model_620A_NormalGL_676e8fa9-f645-48d9-aa11-8f87d66dec48.png-7b7f09b59d2e7ac1b0e5336eb38ca440.ctex"
+metadata={
+"vram_texture": false
+}
+generator_parameters={
+"md5": "bfa77d09f7cfc5b45445701e9fb93624"
+}
+
+[deps]
+
+source_file="res://assets/items/Stevens_Model_620A_NormalGL_676e8fa9-f645-48d9-aa11-8f87d66dec48.png"
+dest_files=["res://.godot/imported/Stevens_Model_620A_NormalGL_676e8fa9-f645-48d9-aa11-8f87d66dec48.png-7b7f09b59d2e7ac1b0e5336eb38ca440.ctex"]
+
+[params]
+
+compress/mode=0
+compress/high_quality=false
+compress/lossy_quality=0.7
+compress/hdr_compression=1
+compress/normal_map=0
+compress/channel_pack=0
+mipmaps/generate=true
+mipmaps/limit=-1
+roughness/mode=0
+roughness/src_normal=""
+process/fix_alpha_border=true
+process/premult_alpha=false
+process/normal_map_invert_y=false
+process/hdr_as_srgb=false
+process/hdr_clamp_exposure=false
+process/size_limit=0
+detect_3d/compress_to=1

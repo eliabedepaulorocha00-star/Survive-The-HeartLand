@@ -1310,7 +1310,8 @@ func _update_weapon_visual() -> void:
 	var data := ItemDB.get_item(id)
 	var is_gun := data.has("ammo")
 	_humanoid.armed = "gun" if is_gun else "melee"
-	_weapon_pivot.rotation_degrees.x = 180.0 if is_gun else 158.0  # arma aponta à frente (arma de fogo) ou para cima (corpo a corpo)
+	# arma de fogo: cano para frente (-Y da mão) com a mira para cima (+Z da mão) = giro de 180° em Z; corpo a corpo: ponta para cima
+	_weapon_pivot.rotation_degrees = Vector3(0.0, 0.0, 180.0) if is_gun else Vector3(158.0, 0.0, 0.0)
 	_weapon_pivot.add_child(ItemModels.held_node(id))
 
 
