@@ -153,6 +153,9 @@ func _build_all() -> void:
 	_add("click", _click(0.04, 900.0))
 	_add("thunder", _rumble(2.8))
 	_add("engine", _engine_loop(1.0))
+	_add("heli", _heli_loop(2.0))
+	_add("alarm", _alarm_loop(2.0))
+	_add("scream", _scream(1.1))
 	_add("rain", _noise_loop(2.0, 0.55))
 	_add("wind", _wind_loop(4.0))
 	_add("music_calm", _pad(8.0, [110.0, 130.8125, 164.8125]))  # lá menor, bem lento
@@ -173,6 +176,50 @@ func _engine_loop(secs: float) -> AudioStreamWAV:
 		v *= 0.55 + 0.45 * sin(TAU * 24.0 * t)
 		out[i] = v * 0.22
 	return _make(out, true)
+
+
+## Helicóptero: pás batendo (12 Hz, ciclos inteiros: o loop não estala) + turbina grave.
+func _heli_loop(secs: float) -> AudioStreamWAV:
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / float(RATE)
+		var ph := fposmod(t * 12.0, 1.0)
+		var blade := exp(-ph * 9.0)
+		lp += (_rng.randf_range(-1.0, 1.0) - lp) * 0.25
+		out[i] = (lp * blade * 0.9 + sin(TAU * 60.0 * t) * 0.18 + sin(TAU * 124.0 * t) * 0.06) * 0.55
+	return _make(out, true)
+
+
+## Alarme de carro: dois tons alternando a cada 0,25 s (2 s em loop).
+func _alarm_loop(secs: float) -> AudioStreamWAV:
+	var n := int(RATE * secs)
+	var out := PackedFloat32Array()
+	out.resize(n)
+	var ph := 0.0
+	for i in n:
+		var t := float(i) / float(RATE)
+		var hi := int(t / 0.25) % 2 == 0
+		ph += (1180.0 if hi else 820.0) / float(RATE)
+		var sq := 1.0 if fposmod(ph, 1.0) < 0.5 else -1.0
+		out[i] = sq * 0.22
+	return _make(out, true)
+
+
+## Grito distante: tom agudo que sobe e cai com vibrato e um pouco de ruído.
+func _scream(secs: float) -> AudioStreamWAV:
+	var a := _buf(secs)
+	var ph := 0.0
+	for i in a.size():
+		var t := float(i) / RATE
+		var u := t / secs
+		var f := (620.0 + 520.0 * sin(PI * u)) * (1.0 + 0.04 * sin(TAU * 7.0 * t))
+		ph += f / RATE
+		var env := sin(PI * clampf(u, 0.0, 1.0))
+		a[i] = (sin(TAU * ph) * 0.6 + (fposmod(ph, 1.0) * 2.0 - 1.0) * 0.25 + _rng.randf_range(-0.15, 0.15)) * env * 0.6
+	return _make(a)
 
 
 func _add(name: String, wav: AudioStreamWAV) -> void:

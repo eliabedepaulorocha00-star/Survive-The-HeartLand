@@ -6,6 +6,7 @@ extends Node3D
 const PlayerScript = preload("res://scripts/player/player.gd")
 const ZombieScript = preload("res://scripts/world/zombie.gd")
 const HordeScript = preload("res://scripts/world/horde_manager.gd")
+const EventScript = preload("res://scripts/world/meta_event_director.gd")
 const ChunkManagerScript = preload("res://scripts/world/chunk_manager.gd")
 const HudScript = preload("res://scripts/ui/hud.gd")
 const ContainerScript = preload("res://scripts/world/container.gd")
@@ -395,6 +396,10 @@ func _spawn_map() -> void:
 	var hm := HordeScript.new()
 	hm.player = _player
 	add_child(hm)
+	var ev := EventScript.new()
+	ev.player = _player
+	ev.horde = hm
+	add_child(ev)
 
 
 func _add_zombie(pos: Vector3, crawl: bool = false) -> void:
