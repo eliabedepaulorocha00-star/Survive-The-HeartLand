@@ -171,6 +171,8 @@ func _apply_vehicles(list: Array) -> void:
 		var v = VehicleScript.new()
 		var c: Array = d["color"]
 		v.setup(str(d["id"]), Color(c[0], c[1], c[2]), bool(d["truck"]), 1)
+		if d.has("model"):
+			v.model_idx = int(d["model"])
 		v.fuel = float(d["fuel"])
 		v.hp = float(d["hp"])
 		v.has_key = bool(d["key"])

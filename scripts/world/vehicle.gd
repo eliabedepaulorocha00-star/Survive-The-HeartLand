@@ -3,6 +3,7 @@ extends CharacterBody3D
 ## O jogador entra pelo botão de ação; o carro leva a câmera junto (o jogador fica escondido dentro).
 
 const ContainerScript = preload("res://scripts/world/container.gd")
+const CarModels = preload("res://scripts/world/car_models.gd")
 
 const MAX_SPEED := 17.0
 const MAX_REVERSE := 5.0
@@ -28,6 +29,7 @@ var _lights: SpotLight3D
 var _hud: CanvasLayer
 var _hud_label: Label
 var _dyaw: float = 0.0
+var _steer_in: float = 0.0
 var _claimed: bool = false
 
 
@@ -35,6 +37,7 @@ func setup(id: String, c: Color, is_truck: bool, seed_value: int) -> void:
 	vid = id
 	color = c
 	truck = is_truck
+	model_idx = CarModels.pick(is_truck, seed_value)
 	var r := RandomNumberGenerator.new()
 	r.seed = seed_value
 	fuel = r.randf_range(0.0, 20.0) if r.randf() > 0.3 else 0.0
@@ -51,7 +54,7 @@ func _ready() -> void:
 	trunk.title = "Caçamba" if truck else "Porta-malas do carro"
 	trunk.loot_table = "vehicle"
 	trunk.reach = 2.8
-	trunk.position = Vector3(0.0, 1.2, 1.9)
+	trunk.position = Vector3(0.0, 1.2, 1.9 if not truck else 2.2)
 	add_child(trunk)
 	_engine_audio = AudioStreamPlayer3D.new()
 	var snd: Array = AudioManager._sounds.get("engine", [])
@@ -70,75 +73,56 @@ func _ready() -> void:
 	add_child(_lights)
 
 
-var _mv := PackedVector3Array()
-var _mn := PackedVector3Array()
-var _mc := PackedColorArray()
-var _mi := PackedInt32Array()
-
-
-func _merge(arrs: Array, t: Transform3D, col: Color) -> void:
-	var base := _mv.size()
-	var cv: PackedVector3Array = arrs[Mesh.ARRAY_VERTEX]
-	var cn: PackedVector3Array = arrs[Mesh.ARRAY_NORMAL]
-	var ci: PackedInt32Array = arrs[Mesh.ARRAY_INDEX]
-	for k in cv.size():
-		_mv.append(t * cv[k])
-		_mn.append(t.basis * cn[k])
-		_mc.append(col)
-	for k in ci.size():
-		_mi.append(base + ci[k])
-
-
-func _mesh_box(size: Vector3, pos: Vector3, col: Color) -> void:
-	var bm := BoxMesh.new()
-	bm.size = size
-	_merge(bm.get_mesh_arrays(), Transform3D(Basis(), pos), col)
+var model_idx: int = 0
+var model_data: Dictionary = {}
+var _model: Node3D
+var _wheels: Array = []  # {node, front}
+var _spin: float = 0.0
+var _steer_vis: float = 0.0
 
 
 func _build_body() -> void:
-	var glass := Color(0.07, 0.09, 0.11)
-	if truck:
-		_mesh_box(Vector3(2.0, 0.9, 4.6), Vector3(0.0, 0.85, 0.0), color)
-		_mesh_box(Vector3(1.9, 0.8, 1.8), Vector3(0.0, 1.7, -0.5), color.darkened(0.1))
-		_mesh_box(Vector3(1.92, 0.45, 1.6), Vector3(0.0, 1.75, -0.5), glass)
-	else:
-		_mesh_box(Vector3(1.9, 0.8, 4.3), Vector3(0.0, 0.75, 0.0), color)
-		_mesh_box(Vector3(1.7, 0.7, 2.2), Vector3(0.0, 1.45, -0.2), color.darkened(0.15))
-		_mesh_box(Vector3(1.72, 0.45, 2.0), Vector3(0.0, 1.5, -0.2), glass)
-	_mesh_box(Vector3(1.5, 0.12, 0.05), Vector3(0.0, 0.95, -2.18 if not truck else -2.32), Color(1.0, 0.95, 0.7))
-	var wx := 1.0 if truck else 0.95
-	var wheel := CylinderMesh.new()
-	wheel.top_radius = 0.4
-	wheel.bottom_radius = 0.4
-	wheel.height = 0.28
-	wheel.radial_segments = 8
-	var wa := wheel.get_mesh_arrays()
-	for x in [-wx, wx]:
-		for z in [-1.4, 1.4]:
-			_merge(wa, Transform3D(Basis(Vector3(0, 0, 1), PI * 0.5), Vector3(x, 0.4, z)), Color(0.06, 0.06, 0.06))
-	var arr := []
-	arr.resize(Mesh.ARRAY_MAX)
-	arr[Mesh.ARRAY_VERTEX] = _mv
-	arr[Mesh.ARRAY_NORMAL] = _mn
-	arr[Mesh.ARRAY_COLOR] = _mc
-	arr[Mesh.ARRAY_INDEX] = _mi
-	var am := ArrayMesh.new()
-	am.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
-	var body_mi := MeshInstance3D.new()
-	body_mi.mesh = am
-	var m := StandardMaterial3D.new()
-	m.vertex_color_use_as_albedo = true
-	m.vertex_color_is_srgb = true
-	m.roughness = 0.8
-	body_mi.material_override = m
-	body_mi.visibility_range_end = 200.0
-	add_child(body_mi)
+	model_data = CarModels.get_model(model_idx)
+	_model = Node3D.new()
+	_model.rotation.y = PI  # o modelo original aponta para +Z
+	add_child(_model)
+	var body := MeshInstance3D.new()
+	body.mesh = model_data["body"]
+	body.visibility_range_end = 200.0
+	_model.add_child(body)
+	var glass := MeshInstance3D.new()
+	glass.mesh = model_data["glass"]
+	glass.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	glass.visibility_range_end = 90.0
+	_model.add_child(glass)
+	# As posições das rodas já estão no referencial do jogo (-Z para frente), então ficam fora do "Model".
+	for k in model_data["wheels"]:
+		var w: Dictionary = model_data["wheels"][k]
+		var piv := Node3D.new()
+		piv.position = w["pos"]
+		piv.rotation.y = PI  # mesmo giro do modelo (a malha vem no referencial original)
+		add_child(piv)
+		var mi := MeshInstance3D.new()
+		mi.mesh = w["mesh"]
+		mi.visibility_range_end = 110.0
+		piv.add_child(mi)
+		_wheels.append({"node": piv, "mesh": mi, "front": k.begins_with("wheel_F"), "left": k.ends_with("_L")})
+	var sz: Vector3 = model_data["size"]
 	var cs := CollisionShape3D.new()
 	var sh := BoxShape3D.new()
-	sh.size = Vector3(1.95, 1.3, 4.5 if truck else 4.3)
+	sh.size = Vector3(sz.x - 0.1, minf(sz.y, 1.5) - 0.2, sz.z - 0.1)
 	cs.shape = sh
-	cs.position = Vector3(0.0, 0.65, 0.0)
+	cs.position = Vector3(0.0, 0.2 + sh.size.y * 0.5, 0.0)
 	add_child(cs)
+
+
+func _animate_wheels(delta: float) -> void:
+	_spin += speed * delta / 0.37
+	_steer_vis = lerpf(_steer_vis, _steer_in * 0.45, clampf(10.0 * delta, 0.0, 1.0))
+	for w in _wheels:
+		var piv: Node3D = w["node"]
+		piv.rotation.y = PI - (_steer_vis if w["front"] else 0.0)
+		(w["mesh"] as MeshInstance3D).rotation.x = _spin
 
 
 func title() -> String:
@@ -256,6 +240,7 @@ func _physics_process(delta: float) -> void:
 		var v: Vector2 = driver._read_move_input()
 		throttle = v.y
 		steer = v.x
+	_steer_in = steer
 	var can_run := driver != null and engine_on and fuel > 0.0 and hp > 0.0
 	var maxs := MAX_SPEED * (0.55 if hp < MAX_HP * 0.35 else 1.0)
 	var target := 0.0
@@ -307,13 +292,20 @@ func _physics_process(delta: float) -> void:
 		_engine_audio.stop()
 		_lights.visible = false
 		GameManager.notify("O motor quebrou!")
+	_animate_wheels(delta)
 	if driver != null:
 		_update_driver(delta)
 
 
 func _update_driver(_delta: float) -> void:
 	var p = driver
-	p.global_position = global_position + Vector3(0.0, 0.6, 0.0)
+	if p.rig.is_first_person():
+		var seat: Vector3 = model_data["seat"]
+		p.global_position = global_position + global_transform.basis * Vector3(seat.x, 0.0, seat.z)
+		p.rig.target_height = 1.3
+	else:
+		p.global_position = global_position + Vector3(0.0, 0.6, 0.0)
+		p.rig.target_height = 1.55
 	p.velocity = Vector3.ZERO
 	p.rig.yaw += _dyaw
 	p.noise_radius = 40.0 + absf(speed) * 2.0 if engine_on else 2.0
@@ -350,5 +342,5 @@ func _run_over() -> void:
 
 func save_data() -> Dictionary:
 	return {"id": vid, "pos": SaveManager.vec(global_position), "yaw": rotation.y, "fuel": fuel, "hp": hp,
-		"key": has_key, "truck": truck, "color": [color.r, color.g, color.b],
+		"key": has_key, "truck": truck, "model": model_idx, "color": [color.r, color.g, color.b],
 		"opened": trunk.opened, "contents": trunk.contents}

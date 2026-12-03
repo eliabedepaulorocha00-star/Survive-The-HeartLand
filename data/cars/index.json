@@ -1,0 +1,202 @@
+[
+ {
+  "file": "car_01_sedan.json",
+  "name": "Car_01_Sedan",
+  "size": [
+   1.96,
+   1.51,
+   4.61
+  ],
+  "kind": "Sedan"
+ },
+ {
+  "file": "car_02_hatchback.json",
+  "name": "Car_02_Hatchback",
+  "size": [
+   2.0,
+   1.47,
+   4.3
+  ],
+  "kind": "Hatchback"
+ },
+ {
+  "file": "car_03_stationwagon.json",
+  "name": "Car_03_StationWagon",
+  "size": [
+   1.93,
+   1.51,
+   4.93
+  ],
+  "kind": "StationWagon"
+ },
+ {
+  "file": "car_04_compact.json",
+  "name": "Car_04_Compact",
+  "size": [
+   1.96,
+   1.39,
+   3.99
+  ],
+  "kind": "Compact"
+ },
+ {
+  "file": "car_05_suv.json",
+  "name": "Car_05_SUV",
+  "size": [
+   2.1,
+   1.69,
+   4.83
+  ],
+  "kind": "SUV"
+ },
+ {
+  "file": "car_06_pickup.json",
+  "name": "Car_06_Pickup",
+  "size": [
+   2.06,
+   1.46,
+   5.03
+  ],
+  "kind": "Pickup"
+ },
+ {
+  "file": "car_07_panelvan.json",
+  "name": "Car_07_PanelVan",
+  "size": [
+   2.08,
+   1.73,
+   4.83
+  ],
+  "kind": "PanelVan"
+ },
+ {
+  "file": "car_08_coupe.json",
+  "name": "Car_08_Coupe",
+  "size": [
+   2.0,
+   1.45,
+   4.43
+  ],
+  "kind": "Coupe"
+ },
+ {
+  "file": "car_09_sedan.json",
+  "name": "Car_09_Sedan",
+  "size": [
+   1.93,
+   1.51,
+   4.61
+  ],
+  "kind": "Sedan"
+ },
+ {
+  "file": "car_10_hatchback.json",
+  "name": "Car_10_Hatchback",
+  "size": [
+   1.96,
+   1.47,
+   4.3
+  ],
+  "kind": "Hatchback"
+ },
+ {
+  "file": "car_11_wagon.json",
+  "name": "Car_11_Wagon",
+  "size": [
+   2.0,
+   1.51,
+   4.93
+  ],
+  "kind": "Wagon"
+ },
+ {
+  "file": "car_12_suv.json",
+  "name": "Car_12_SUV",
+  "size": [
+   2.1,
+   1.76,
+   4.83
+  ],
+  "kind": "SUV"
+ },
+ {
+  "file": "car_13_pickup.json",
+  "name": "Car_13_Pickup",
+  "size": [
+   2.06,
+   1.54,
+   5.03
+  ],
+  "kind": "Pickup"
+ },
+ {
+  "file": "car_14_minivan.json",
+  "name": "Car_14_Minivan",
+  "size": [
+   2.08,
+   1.73,
+   4.83
+  ],
+  "kind": "Minivan"
+ },
+ {
+  "file": "car_15_compact.json",
+  "name": "Car_15_Compact",
+  "size": [
+   1.93,
+   1.39,
+   3.99
+  ],
+  "kind": "Compact"
+ },
+ {
+  "file": "car_16_sedan.json",
+  "name": "Car_16_Sedan",
+  "size": [
+   1.96,
+   1.45,
+   4.43
+  ],
+  "kind": "Sedan"
+ },
+ {
+  "file": "car_17_offroadsuv.json",
+  "name": "Car_17_OffroadSUV",
+  "size": [
+   2.1,
+   1.69,
+   4.83
+  ],
+  "kind": "OffroadSUV"
+ },
+ {
+  "file": "car_18_pickup.json",
+  "name": "Car_18_Pickup",
+  "size": [
+   2.06,
+   1.46,
+   5.03
+  ],
+  "kind": "Pickup"
+ },
+ {
+  "file": "car_19_hatchback.json",
+  "name": "Car_19_Hatchback",
+  "size": [
+   1.96,
+   1.47,
+   4.3
+  ],
+  "kind": "Hatchback"
+ },
+ {
+  "file": "car_20_utilityvan.json",
+  "name": "Car_20_UtilityVan",
+  "size": [
+   2.08,
+   1.73,
+   4.83
+  ],
+  "kind": "UtilityVan"
+ }
+]

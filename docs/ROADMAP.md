@@ -58,3 +58,8 @@ Plano baseado em `PROMPT_MASTER.md`, adaptado de Unity (C#) para Godot 4 (GDScri
 - [x] Áudio (AudioManager): sons sintetizados por código, música adaptativa, passos por superfície
 - [x] Construção: barricada, parede, fogueira (mochila > Crafting > Construir); zumbis quebram; entra no save
 - [x] Interior e serviços: queda de luz e água em dias sorteados, torneiras, coletor de chuva, lanterna com pilha, telhado detectado, olhos se adaptam, som abafado
+
+
+## Carros (modelos do usuário)
+- 20 carros low-poly com interior (data/cars/*.json, gerados dos GLB; script de conversão fora do repo). Pickups = Car_06/13/18.
+- Rodas giram e esterçam; vidros translúcidos; em 1ª pessoa a câmera fica no banco do motorista.
