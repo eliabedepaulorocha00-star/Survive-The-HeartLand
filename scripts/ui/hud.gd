@@ -12,10 +12,10 @@ var _crosshair
 var player
 var controls
 
-var _stamina_fill: ColorRect
-var _health_fill: ColorRect
-var _hunger_fill: ColorRect
-var _thirst_fill: ColorRect
+var _stamina_fill: Panel
+var _health_fill: Panel
+var _hunger_fill: Panel
+var _thirst_fill: Panel
 var _weapon_label: Label
 var _inv_screen
 var _moodle_box: HBoxContainer
@@ -30,6 +30,11 @@ var _toast_tween: Tween
 var _pause_panel: Control
 var _dead_panel: Control
 var _dead_info: Label
+var _vignette: TextureRect
+var _flash: float = 0.0
+var _last_hp: float = -1.0
+var _shown := {}  # fração exibida de cada barra (suaviza)
+var _pulse: float = 0.0
 
 
 func _ready() -> void:
@@ -46,6 +51,7 @@ func _ready() -> void:
 	add_child(ch)
 	_crosshair = ch
 
+	_make_vignette()
 	_health_fill = _make_bar(24.0, Color(0.75, 0.12, 0.12), "Vida")
 	_stamina_fill = _make_bar(44.0, Color(0.90, 0.78, 0.20), "Fôlego")
 	_hunger_fill = _make_bar(64.0, Color(0.80, 0.52, 0.18), "Fome")
@@ -60,11 +66,11 @@ func _ready() -> void:
 	_moodle_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_moodle_box)
 	_clock_label = _make_label(Vector2(0.0, 16.0), 20, Color(0.92, 0.90, 0.80))
-	_clock_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_pill_label(_clock_label)
 	_hint_label = _make_label(Vector2(0.0, 0.0), 22, Color(1.0, 0.9, 0.6))
-	_hint_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_pill_label(_hint_label)
 	_toast_label = _make_label(Vector2(0.0, 0.0), 22, Color(0.95, 0.75, 0.35))
-	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_style_pill_label(_toast_label)
 	_toast_label.modulate.a = 0.0
 
 	var pause_parts := _make_panel("PAUSADO", [
@@ -104,15 +110,22 @@ func _process(_delta: float) -> void:
 	if player == null or not is_instance_valid(player):
 		return
 	_wet_label.text = ("Molhado: %d%%" % int(player.wetness * 100.0)) if player.wetness > 0.05 else ""
-	_health_fill.size.x = 236.0 * clampf(player.health / player.max_health, 0.0, 1.0)
-	_stamina_fill.size.x = 236.0 * clampf(player.stamina / player.max_stamina, 0.0, 1.0)
-	_stamina_fill.color = Color(0.85, 0.35, 0.15) if player.exhausted else Color(0.90, 0.78, 0.20)
-	_hunger_fill.size.x = 236.0 * clampf(player.hunger / 100.0, 0.0, 1.0)
-	_thirst_fill.size.x = 236.0 * clampf(player.thirst / 100.0, 0.0, 1.0)
-	_hunger_fill.color = Color(0.85, 0.20, 0.15) if player.hunger < 12.0 else Color(0.80, 0.52, 0.18)
-	_thirst_fill.color = Color(0.85, 0.20, 0.15) if player.thirst < 12.0 else Color(0.28, 0.58, 0.92)
+	_pulse += _delta
+	var hp_frac := clampf(player.health / player.max_health, 0.0, 1.0)
+	_set_bar(_health_fill, hp_frac, Color(0.80, 0.14, 0.14), _delta, hp_frac < 0.25)
+	_set_bar(_stamina_fill, clampf(player.stamina / player.max_stamina, 0.0, 1.0), Color(0.85, 0.35, 0.15) if player.exhausted else Color(0.92, 0.80, 0.22), _delta)
+	_set_bar(_hunger_fill, clampf(player.hunger / 100.0, 0.0, 1.0), Color(0.85, 0.20, 0.15) if player.hunger < 12.0 else Color(0.82, 0.54, 0.20), _delta, player.hunger < 12.0)
+	_set_bar(_thirst_fill, clampf(player.thirst / 100.0, 0.0, 1.0), Color(0.85, 0.20, 0.15) if player.thirst < 12.0 else Color(0.30, 0.60, 0.94), _delta, player.thirst < 12.0)
+	if _last_hp >= 0.0 and player.health < _last_hp - 0.01:
+		_flash = minf(1.0, _flash + (_last_hp - player.health) / 20.0 + 0.25)
+	_last_hp = player.health
+	_flash = maxf(0.0, _flash - _delta * 1.6)
+	var low := clampf((0.35 - hp_frac) / 0.35, 0.0, 1.0)
+	if _vignette != null:
+		_vignette.modulate.a = clampf(_flash * 0.9 + low * (0.30 + 0.12 * sin(_pulse * 4.0)), 0.0, 0.95)
 	_weapon_label.text = "%s  |  Mochila %.1f/%.0f kg" % [player.weapon_status(), player.inventory.total_weight(), player.inventory.capacity]
 	_hint_label.text = player.hint_text
+	_hint_label.visible = player.hint_text != ""
 	_update_moodles()
 
 
@@ -169,23 +182,35 @@ func _update_moodles() -> void:
 
 func _reposition() -> void:
 	var vp := get_viewport().get_visible_rect().size
-	_hint_label.position = Vector2(0.0, vp.y * 0.62)
-	_hint_label.size = Vector2(vp.x, 40.0)
-	_toast_label.position = Vector2(0.0, vp.y * 0.18)
-	_toast_label.size = Vector2(vp.x, 40.0)
-	_clock_label.position = Vector2(0.0, 16.0)
-	_clock_label.size = Vector2(vp.x, 30.0)
+	for l in [_hint_label, _toast_label, _clock_label]:
+		l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		l.grow_horizontal = Control.GROW_DIRECTION_BOTH
+		l.anchor_left = 0.5
+		l.anchor_right = 0.5
+	_hint_label.position.y = vp.y * 0.62
+	_toast_label.position.y = vp.y * 0.18
+	_clock_label.position.y = 14.0
 
 
-func _make_bar(top: float, color: Color, caption: String = "") -> ColorRect:
-	var bg := ColorRect.new()
-	bg.color = Color(0, 0, 0, 0.5)
+func _pill(color: Color, radius: int = 7, border: Color = Color(0, 0, 0, 0), bw: int = 0) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = color
+	sb.set_corner_radius_all(radius)
+	if bw > 0:
+		sb.border_color = border
+		sb.set_border_width_all(bw)
+	return sb
+
+
+func _make_bar(top: float, color: Color, caption: String = "") -> Panel:
+	var bg := Panel.new()
+	bg.add_theme_stylebox_override("panel", _pill(Color(0.02, 0.02, 0.03, 0.55), 8, Color(1, 1, 1, 0.16), 1))
 	bg.position = Vector2(24.0, top)
 	bg.size = Vector2(240.0, 14.0)
 	bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(bg)
-	var fill := ColorRect.new()
-	fill.color = color
+	var fill := Panel.new()
+	fill.add_theme_stylebox_override("panel", _pill(color, 6))
 	fill.position = Vector2(2.0, 2.0)
 	fill.size = Vector2(236.0, 10.0)
 	fill.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -202,6 +227,55 @@ func _make_bar(top: float, color: Color, caption: String = "") -> ColorRect:
 		cap.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bg.add_child(cap)
 	return fill
+
+
+## Atualiza uma barra: a largura anima suavemente e a cor muda sem recriar nada.
+func _set_bar(fill: Panel, frac: float, color: Color, delta: float, pulse: bool = false) -> void:
+	var key := fill.get_instance_id()
+	var cur: float = _shown.get(key, frac)
+	cur = lerpf(cur, frac, clampf(8.0 * delta, 0.0, 1.0))
+	_shown[key] = cur
+	fill.size.x = maxf(10.0, 236.0 * cur) if cur > 0.01 else 0.0
+	var sb: StyleBoxFlat = fill.get_theme_stylebox("panel")
+	var c := color
+	if pulse:
+		c = color.lerp(Color(1, 1, 1), 0.25 + 0.25 * sin(_pulse * 7.0))
+	sb.bg_color = c
+
+
+## Etiqueta com fundo arredondado (some quando está vazia).
+func _style_pill_label(l: Label) -> void:
+	var sb := _pill(Color(0.03, 0.03, 0.04, 0.55), 12, Color(1, 1, 1, 0.12), 1)
+	sb.content_margin_left = 16.0
+	sb.content_margin_right = 16.0
+	sb.content_margin_top = 4.0
+	sb.content_margin_bottom = 4.0
+	l.add_theme_stylebox_override("normal", sb)
+	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+
+
+## Vinheta vermelha nas bordas: pisca ao levar dano e pulsa com a vida baixa.
+func _make_vignette() -> void:
+	var g := Gradient.new()
+	g.set_color(0, Color(0.6, 0.0, 0.0, 0.0))
+	g.set_color(1, Color(0.6, 0.0, 0.0, 0.85))
+	g.set_offset(0, 0.45)
+	g.set_offset(1, 1.0)
+	var t := GradientTexture2D.new()
+	t.gradient = g
+	t.fill = GradientTexture2D.FILL_RADIAL
+	t.fill_from = Vector2(0.5, 0.5)
+	t.fill_to = Vector2(1.0, 0.5)
+	t.width = 256
+	t.height = 256
+	_vignette = TextureRect.new()
+	_vignette.texture = t
+	_vignette.stretch_mode = TextureRect.STRETCH_SCALE
+	_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_vignette.modulate.a = 0.0
+	add_child(_vignette)
+	move_child(_vignette, 0)
+	_vignette.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 
 
 func _make_label(pos: Vector2, font_size: int, color: Color) -> Label:
@@ -253,10 +327,20 @@ func _make_panel(title: String, entries: Array) -> Dictionary:
 func _on_state_changed(_old_state: int, new_state: int) -> void:
 	if new_state != GameManager.State.IN_GAME and _inv_screen != null:
 		_inv_screen.close()  # pausou ou morreu com a mochila aberta
-	_pause_panel.visible = (new_state == GameManager.State.PAUSED)
-	_dead_panel.visible = (new_state == GameManager.State.PLAYER_DEAD)
+	_fade_panel(_pause_panel, new_state == GameManager.State.PAUSED)
+	_fade_panel(_dead_panel, new_state == GameManager.State.PLAYER_DEAD)
 	if new_state == GameManager.State.PLAYER_DEAD:
 		_dead_info.text = "%s\nZumbis abatidos: %d" % [player.death_cause, GameManager.kills]
+
+
+func _fade_panel(p: Control, show: bool) -> void:
+	if show and not p.visible:
+		p.modulate.a = 0.0
+		p.visible = true
+		var tw := create_tween()
+		tw.tween_property(p, "modulate:a", 1.0, 0.25)
+	elif not show:
+		p.visible = false
 
 
 func _open_settings() -> void:
@@ -290,9 +374,15 @@ func _on_inventory_closed() -> void:
 
 func _show_toast(text: String) -> void:
 	_toast_label.text = text
-	_toast_label.modulate.a = 1.0
+	_toast_label.visible = true
 	if _toast_tween != null and _toast_tween.is_valid():
 		_toast_tween.kill()
+	_toast_label.modulate.a = 0.0
+	var base_y: float = get_viewport().get_visible_rect().size.y * 0.18
+	_toast_label.position.y = base_y + 14.0
 	_toast_tween = create_tween()
-	_toast_tween.tween_interval(1.8)
-	_toast_tween.tween_property(_toast_label, "modulate:a", 0.0, 0.5)
+	_toast_tween.set_parallel(true)
+	_toast_tween.tween_property(_toast_label, "modulate:a", 1.0, 0.18)
+	_toast_tween.tween_property(_toast_label, "position:y", base_y, 0.25).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	_toast_tween.chain().tween_interval(2.0)
+	_toast_tween.chain().tween_property(_toast_label, "modulate:a", 0.0, 0.5)
