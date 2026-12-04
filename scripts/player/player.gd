@@ -612,9 +612,9 @@ func _update_target() -> void:
 		if controls != null:
 			controls.action_label = "USAR"
 	elif _target.is_in_group("doors"):
-		hint_text = "%s - toque em %s" % [_target.title(), _target.action_label()]
+		hint_text = "%s - toque em %s" % [_target.title(), _target.action_label(self)]
 		if controls != null:
-			controls.action_label = _target.action_label()
+			controls.action_label = _target.action_label(self)
 	elif _target.is_in_group("structures"):
 		var lbl := "DESMONTAR"
 		if _target.kind == "campfire":

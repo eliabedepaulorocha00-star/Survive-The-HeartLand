@@ -2,7 +2,10 @@ extends Node
 ## Liga e desliga as luzes das construções quando a rede elétrica cai.
 ## Na queda, as lâmpadas piscam por alguns segundos antes de apagar de vez.
 
+const GeneratorScript = preload("res://scripts/world/generator.gd")
+
 var _flicker: float = 0.0
+var _poll: float = 0.0
 
 
 func _ready() -> void:
@@ -19,6 +22,12 @@ func _on_changed() -> void:
 
 func _process(delta: float) -> void:
 	if _flicker <= 0.0:
+		# sem rede: a cada segundo reavalia lâmpadas perto de geradores
+		if not GameManager.power_on:
+			_poll -= delta
+			if _poll <= 0.0:
+				_poll = 1.0
+				_apply(false)
 		return
 	_flicker -= delta
 	var on := true
@@ -32,4 +41,4 @@ func _process(delta: float) -> void:
 
 func _apply(on: bool) -> void:
 	for l in get_tree().get_nodes_in_group("power_lamps"):
-		l.visible = on
+		l.visible = on or GeneratorScript.powered_near(get_tree(), l.global_position)

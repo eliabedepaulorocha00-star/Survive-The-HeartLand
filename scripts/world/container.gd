@@ -8,6 +8,9 @@ var reach: float = 2.4  # distância máxima do jogador para poder abrir
 var opened: bool = false
 var contents: Array = []  # entradas {"id", "n", "dur"}
 
+const SPOILABLE := ["egg", "apple", "carrot", "tomato", "juice", "sweet_tea", "chocolate", "milk"]
+const GeneratorScript = preload("res://scripts/world/generator.gd")
+
 var _marker: MeshInstance3D
 static var _shared_mesh: Mesh
 static var _shared_mat: Material
@@ -43,6 +46,10 @@ func open_loot() -> void:
 		return
 	opened = true
 	contents = ItemDB.roll_loot(loot_table)
+	if loot_table == "fridge" and not _has_power():
+		for e in contents:
+			if str(e["id"]) in SPOILABLE:
+				e["id"] = "spoiled_food"
 	if _marker != null:
 		_marker.queue_free()
 		_marker = null
@@ -86,3 +93,7 @@ func put_from(inv, uid: int, n: int) -> int:
 		for i in moved:
 			contents.append({"id": id, "n": 1, "dur": dur})
 	return moved
+
+
+func _has_power() -> bool:
+	return GameManager.power_on or GeneratorScript.powered_near(get_tree(), global_position, 40.0)

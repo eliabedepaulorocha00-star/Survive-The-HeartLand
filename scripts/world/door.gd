@@ -79,7 +79,7 @@ func title() -> String:
 	return "Porta aberta" if open else "Porta fechada"
 
 
-func action_label() -> String:
+func action_label(_p = null) -> String:
 	if locked:
 		return "ARROMBAR"
 	return "FECHAR" if open else "ABRIR"

@@ -57,6 +57,15 @@ const LOOT := {
 			["tomato", 2, 1, 2], ["corn_cob", 2, 1, 2],
 		],
 	},
+	"fridge": {
+		"rolls": [2, 5],
+		"items": [
+			["milk", 8, 1, 1], ["egg", 8, 1, 4], ["apple", 6, 1, 2], ["carrot", 5, 1, 2],
+			["tomato", 5, 1, 2], ["juice", 6, 1, 1], ["sweet_tea", 5, 1, 1], ["soda", 5, 1, 2],
+			["chocolate", 4, 1, 1], ["water_bottle", 6, 1, 1], ["canned_soup", 3, 1, 1],
+			["jerky", 3, 1, 1],
+		],
+	},
 	"bedroom": {
 		"rolls": [2, 5],
 		"items": [
@@ -505,6 +514,7 @@ func _build_tools() -> void:
 	_add("map", "Mapa da região", "tool", 0.05, {"desc": "Mostra o condado (em breve)."})
 	_add("radio", "Rádio portátil", "tool", 0.6, {"dismantle": [["battery", 1], ["circuit", 1]], "needs": "screwdriver", "desc": "Chia estática."})
 	_add("pot", "Panela", "tool", 0.8, {"desc": "Para cozinhar e ferver água (crafting, parte 2)."})
+	_food("spoiled_food", "Comida estragada", 0.15, -6.0, {"desc": "Podre. Comer faz mal."})
 	_add("gas_can", "Galão de gasolina", "tool", 3.0, {"desc": "Combustível para veículos e geradores."})
 	_add("compass", "Bússola", "tool", 0.1, {"desc": "Aponta o norte."})
 	_add("fishing_rod", "Vara de pescar", "tool", 0.8, {"desc": "Comida de graça perto de rios (em breve)."})

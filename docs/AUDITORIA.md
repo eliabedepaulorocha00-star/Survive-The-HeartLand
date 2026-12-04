@@ -59,3 +59,8 @@ Tela `lobby_menu.gd`: presets (Fácil/Normal/Difícil/Pesadelo) + regras: popula
 - Mapa: casas com varanda/cerca/chaminé/caixa de correio/arbusto e posição levemente torta; árvores (pinheiro, carvalho, seca); manchas de grama; postes; calçadas na Rua Principal; pedras; colinas no horizonte que acompanham o jogador.
 - Zumbi agora usa o corpo do herói (`zombie_model.gd`): pele doentia, cabeça torta, corcunda, perna ruim, braços esticados, rastejar. Troca fácil por modelo Mixamo depois.
 - Herói: golpe de arma branca com arco por IK, agachar com joelhos dobrados (IK de pernas), amortecimento no pouso.
+
+## Janelas, gerador e geladeira
+- Janelas reais nas casas (vidro / quebrada / barricada): quebrar, passar, barricar (martelo + 2 tábuas + 3 pregos), desmontar. Zumbis perseguindo atravessam janelas quebradas.
+- Gerador no quintal (~14% das casas): liga com combustível (galão = 10 min), acende luzes próximas e faz barulho.
+- Geladeira nas casas: comida fresca; sem energia (rede ou gerador) vira "Comida estragada".

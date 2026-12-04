@@ -6,6 +6,8 @@ extends RefCounted
 
 const FaucetScript = preload("res://scripts/world/faucet.gd")
 const DoorScript = preload("res://scripts/world/door.gd")
+const WindowScript = preload("res://scripts/world/window.gd")
+const GeneratorScript = preload("res://scripts/world/generator.gd")
 const HOUSE_WALLS := [
 	Color(0.78, 0.76, 0.70), Color(0.72, 0.68, 0.58), Color(0.60, 0.68, 0.74),
 	Color(0.62, 0.72, 0.62), Color(0.85, 0.84, 0.80), Color(0.55, 0.40, 0.30),
@@ -300,21 +302,38 @@ func field(xf: Transform3D, w: float, d: float, color: Color) -> void:
 # --- Prédios genéricos ---
 
 ## Quatro paredes com porta (vão de 1,8 m) na frente, chão e janelas.
-func shell(xf: Transform3D, w: float, d: float, h: float, wall: Color, door_w: float = 1.8) -> void:
+func shell(xf: Transform3D, w: float, d: float, h: float, wall: Color, door_w: float = 1.8, windows: bool = false) -> void:
 	box(xf, Vector3(w, 0.06, d), Vector3(0.0, 0.03, 0.0), FLOOR, false)
 	box(xf, Vector3(w, h, 0.3), Vector3(0.0, h * 0.5, -d * 0.5), wall)
 	box(xf, Vector3(0.3, h, d), Vector3(-w * 0.5, h * 0.5, 0.0), wall)
 	box(xf, Vector3(0.3, h, d), Vector3(w * 0.5, h * 0.5, 0.0), wall)
 	var side := (w - door_w) * 0.5
-	box(xf, Vector3(side, h, 0.3), Vector3(-(door_w + side) * 0.5, h * 0.5, d * 0.5), wall)
-	box(xf, Vector3(side, h, 0.3), Vector3((door_w + side) * 0.5, h * 0.5, d * 0.5), wall)
+	var front_win := windows and side >= 2.2
+	if front_win:
+		# paredes da frente com vão de janela (1,2 m, de 1,0 a 2,1 m)
+		for sx in [-1.0, 1.0]:
+			var cx: float = sx * (door_w + side) * 0.5
+			var jw := (side - 1.2) * 0.5
+			box(xf, Vector3(side, 1.0, 0.3), Vector3(cx, 0.5, d * 0.5), wall)
+			box(xf, Vector3(side, h - 2.1, 0.3), Vector3(cx, 2.1 + (h - 2.1) * 0.5, d * 0.5), wall)
+			for jx in [-1.0, 1.0]:
+				box(xf, Vector3(jw, 1.1, 0.3), Vector3(cx + jx * (0.6 + jw * 0.5), 1.55, d * 0.5), wall)
+			var win = WindowScript.new()
+			var roll := rng.randf()
+			win.state = 0 if roll < 0.55 else (1 if roll < 0.75 else 2)
+			chunk.add_child(win)
+			win.transform = xf * Transform3D(Basis(), Vector3(cx, 0.0, d * 0.5))
+	else:
+		box(xf, Vector3(side, h, 0.3), Vector3(-(door_w + side) * 0.5, h * 0.5, d * 0.5), wall)
+		box(xf, Vector3(side, h, 0.3), Vector3((door_w + side) * 0.5, h * 0.5, d * 0.5), wall)
 	box(xf, Vector3(door_w, h - 2.3, 0.3), Vector3(0.0, 2.3 + (h - 2.3) * 0.5, d * 0.5), wall)
 	# Janelas escuras na frente e nas laterais; algumas com tábuas
 	var wx := (w - door_w) * 0.25 + door_w * 0.5
-	for sx in [-1.0, 1.0]:
-		box(xf, Vector3(1.2, 1.0, 0.06), Vector3(sx * wx, 1.7, d * 0.5 + 0.17), DARK_GLASS, false)
-		if rng.randf() < 0.55:
-			boards(xf, Vector3(sx * wx, 1.7, d * 0.5 + 0.22))
+	if not front_win:
+		for sx in [-1.0, 1.0]:
+			box(xf, Vector3(1.2, 1.0, 0.06), Vector3(sx * wx, 1.7, d * 0.5 + 0.17), DARK_GLASS, false)
+			if rng.randf() < 0.55:
+				boards(xf, Vector3(sx * wx, 1.7, d * 0.5 + 0.22))
 	for sz in [-1.0, 1.0]:
 		box(xf, Vector3(0.06, 1.0, 1.2), Vector3(sz * (w * 0.5 + 0.17), 1.7, d * 0.2), DARK_GLASS, false)
 
@@ -364,11 +383,15 @@ func house(xf: Transform3D, w: float = 0.0, d: float = 0.0, wall_override: Color
 	if d <= 0.0:
 		d = rng.randf_range(7.0, 9.0)
 	var wall: Color = wall_override if wall_override.a > 0.0 else _pick(HOUSE_WALLS)
-	shell(xf, w, d, 3.0, wall)
+	shell(xf, w, d, 3.0, wall, 1.8, true)
 	gable_roof(xf, w, d, 3.0, _pick(ROOFS), wall)
 	furniture(xf, Vector3(1.6, 0.8, 0.8), Vector3(-w * 0.25, 0.0, -d * 0.5 + 0.7), Color(0.40, 0.30, 0.20))
 	container(xf, "Armário da cozinha", "kitchen", Vector3(-w * 0.25, 0.8, -d * 0.5 + 0.7))
 	sink(xf, Vector3(-w * 0.25 + 1.5, 0.0, -d * 0.5 + 0.5))
+	# geladeira (perde a comida sem energia)
+	box(xf, Vector3(0.8, 1.7, 0.7), Vector3(-w * 0.25 + 2.6, 0.85, -d * 0.5 + 0.6), Color(0.88, 0.88, 0.86))
+	box(xf, Vector3(0.03, 0.5, 0.05), Vector3(-w * 0.25 + 2.2, 1.1, -d * 0.5 + 0.98), Color(0.5, 0.5, 0.52), false)
+	container(xf, "Geladeira", "fridge", Vector3(-w * 0.25 + 2.6, 1.7, -d * 0.5 + 0.6))
 	furniture(xf, Vector3(0.8, 0.8, 0.8), Vector3(w * 0.3, 0.0, -d * 0.5 + 0.7), Color(0.45, 0.32, 0.22))
 	container(xf, "Cômoda do quarto", "bedroom", Vector3(w * 0.3, 0.8, -d * 0.5 + 0.7))
 	box(xf, Vector3(0.3, 0.9, 0.8), Vector3(w * 0.5 - 0.35, 1.5, d * 0.1), Color(0.82, 0.82, 0.78))
@@ -384,6 +407,11 @@ func house(xf: Transform3D, w: float = 0.0, d: float = 0.0, wall_override: Color
 	if rng.randf() < 0.3:
 		pickup("canned_beans", 1, xf * Vector3(1.0, 0.07, 1.5))
 	house_extras(xf, w, d, wall)
+	if rng.randf() < 0.14:
+		box(xf, Vector3(0.9, 0.7, 0.55), Vector3(-w * 0.5 - 1.6, 0.35, d * 0.2), Color(0.75, 0.2, 0.15))
+		var gen = GeneratorScript.new()
+		chunk.add_child(gen)
+		gen.transform = xf * Transform3D(Basis(), Vector3(-w * 0.5 - 1.6, 0.0, d * 0.2))
 	# porta de verdade no vão da frente (dobradiça à esquerda, de quem entra)
 	var dr = DoorScript.new()
 	var roll := rng.randf()
