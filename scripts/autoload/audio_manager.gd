@@ -21,6 +21,9 @@ var _tension: float = 0.0
 var _tension_target: float = 0.0
 var _scan_t: float = 0.0
 var _rng := RandomNumberGenerator.new()
+var _crickets: AudioStreamPlayer
+var _bird_t: float = 6.0
+var _night_t: float = 20.0
 var _lowpass: AudioEffectLowPassFilter
 var _reverb: AudioEffectReverb
 
@@ -51,6 +54,7 @@ func _ready() -> void:
 	_wind = _loop_player("wind", -80.0)
 	_calm = _loop_player("music_calm", -80.0)
 	_tense = _loop_player("music_tense", -80.0)
+	_crickets = _loop_player("crickets", -80.0)
 
 
 func _loop_player(name: String, db: float) -> AudioStreamPlayer:
@@ -108,6 +112,7 @@ func _process(delta: float) -> void:
 	_rain.volume_db = lerpf(_rain.volume_db, rain_db, 1.0 - exp(-3.0 * delta))
 	var wind_db := -28.0 - (10.0 if sheltered else 0.0) if ingame else -80.0
 	_wind.volume_db = lerpf(_wind.volume_db, wind_db, 1.0 - exp(-2.0 * delta))
+	_ambient(delta, ingame, sheltered, player)
 	# música: calma sempre baixinha; tensa sobe com zumbis perseguindo
 	_scan_t -= delta
 	if _scan_t <= 0.0:
@@ -156,6 +161,31 @@ func _build_all() -> void:
 	_add("heli", _heli_loop(2.0))
 	_add("alarm", _alarm_loop(2.0))
 	_add("scream", _scream(1.1))
+	# --- sons novos ---
+	for i in 3:
+		_add("door_open", _creak(0.55 + 0.1 * i, 150.0 + 25.0 * i, true))
+		_add("door_close", _door_close(0.3 + 0.05 * i))
+		_add("wood_break", _wood_break(0.7))
+		_add("glass_break", _glass_break(0.9))
+		_add("flesh_hit", _flesh_hit(0.2 + 0.03 * i, 130.0 + 20.0 * i))
+		_add("zsnarl", _snarl(0.6 + 0.12 * i, 120.0 + 25.0 * i))
+		_add("eat", _crunch(0.55 + 0.1 * i))
+		_add("bird", _bird(0.4 + 0.15 * i, 2600.0 + 500.0 * i))
+	for i in 2:
+		_add("drink", _gulp(0.7 + 0.1 * i))
+		_add("hammer", _hammer(0.5))
+		_add("dog", _bark(0.35, 330.0 + 40.0 * i))
+	_add("bandage", _cloth_rip(0.5))
+	_add("land", _thump(0.16, 70.0, 0.7))
+	_add("jump", _cloth_rip(0.16))
+	_add("rustle", _cloth_rip(0.35))
+	_add("equip", _click(0.09, 1900.0))
+	_add("car_crash", _crash_snd(0.9))
+	_add("car_start", _starter(1.1))
+	_add("owl", _owl(1.4))
+	_add("fire", _fire_loop(3.0))
+	_add("gen_loop", _gen_loop(1.0))
+	_add("crickets", _crickets_loop(3.0))
 	_add("rain", _noise_loop(2.0, 0.55))
 	_add("wind", _wind_loop(4.0))
 	_add("music_calm", _pad(8.0, [110.0, 130.8125, 164.8125]))  # lá menor, bem lento
@@ -444,3 +474,301 @@ func _pad(secs: float, freqs: Array, tense: bool = false) -> AudioStreamWAV:
 			trem = (0.6 + 0.4 * sin(TAU * 8.0 * t / secs)) * (0.6 + 0.4 * sin(TAU * 2.0 * t / secs))
 		a[i] = v / freqs.size() * trem * 0.5
 	return _make(a, true)
+
+
+# --- Sons novos ---
+
+## Ruído passa-banda simples (cutoff baixo, cutoff alto) -> usado para texturas
+func _bp(n: float, lo: float, hi: float, st: Dictionary) -> float:
+	var a := clampf(lo / RATE * 6.0, 0.005, 0.95)
+	var b := clampf(hi / RATE * 6.0, 0.005, 0.95)
+	st["l"] = st.get("l", 0.0) + (n - st.get("l", 0.0)) * b
+	st["h"] = st.get("h", 0.0) + (st["l"] - st.get("h", 0.0)) * a
+	return st["l"] - st["h"]
+
+
+## Rangido de dobradiça: dente de serra com frequência que desliza + ruído.
+func _creak(secs: float, f: float, up: bool) -> AudioStreamWAV:
+	var a := _buf(secs)
+	var ph := 0.0
+	var lp := 0.0
+	for i in a.size():
+		var t := float(i) / RATE
+		var u := t / secs
+		var fr := f * (1.0 + (0.5 if up else -0.4) * u + 0.06 * sin(TAU * 23.0 * t))
+		ph += fr / RATE
+		var saw := fposmod(ph * 7.0, 1.0) * 2.0 - 1.0
+		lp += (saw - lp) * 0.18
+		a[i] = (lp * 0.5 + _rng.randf_range(-0.1, 0.1)) * sin(PI * u) * 1.1
+	return _make(a)
+
+
+func _door_close(secs: float) -> AudioStreamWAV:
+	var a := _buf(secs)
+	var lp := 0.0
+	for i in a.size():
+		var t := float(i) / RATE
+		lp += (_rng.randf_range(-1.0, 1.0) - lp) * 0.15
+		var thud := sin(TAU * 85.0 * t) * exp(-t * 26.0)
+		var latch := (sin(TAU * 1700.0 * t) * 0.4 + _rng.randf_range(-0.3, 0.3)) * exp(-(t - 0.09) * 90.0) if t > 0.09 else 0.0
+		a[i] = (thud * 0.9 + lp * 0.3 * exp(-t * 30.0) + latch * 0.5) * 0.9
+	return _make(a)
+
+
+## Madeira rachando: estalos curtos em sequência + pancada grave.
+func _wood_break(secs: float) -> AudioStreamWAV:
+	var a := _buf(secs)
+	var st := {}
+	var cracks := [0.0, 0.07, 0.15, 0.22, 0.34]
+	for i in a.size():
+		var t := float(i) / RATE
+		var v := sin(TAU * 70.0 * t) * exp(-t * 14.0) * 0.8
+		for c in cracks:
+			if t >= c:
+				v += _bp(_rng.randf_range(-1.0, 1.0), 300.0, 3500.0, st) * exp(-(t - c) * 45.0) * 1.2
+		a[i] = v * 0.5
+	return _make(a)
+
+
+## Vidro quebrando: estouro de ruído agudo + cacos tilintando.
+func _glass_break(secs: float) -> AudioStreamWAV:
+	var a := _buf(secs)
+	var st := {}
+	var shards := []
+	for k in 14:
+		shards.append([_rng.randf_range(0.03, 0.7), _rng.randf_range(2400.0, 5200.0)])
+	for i in a.size():
+		var t := float(i) / RATE
+		var v := _bp(_rng.randf_range(-1.0, 1.0), 1500.0, 9000.0, st) * exp(-t * 14.0) * 1.5
+		for sh in shards:
+			if t >= sh[0]:
+				v += sin(TAU * sh[1] * (t - sh[0])) * exp(-(t - sh[0]) * 70.0) * 0.25
+		a[i] = v * 0.7
+	return _make(a)
+
+
+## Golpe em carne: pancada molhada.
+func _flesh_hit(secs: float, f: float) -> AudioStreamWAV:
+	var a := _buf(secs)
+	var lp := 0.0
+	for i in a.size():
+		var t := float(i) / RATE
+		lp += (_rng.randf_range(-1.0, 1.0) - lp) * 0.09
+		a[i] = (sin(TAU * f * (1.0 - t * 2.5) * t) * 0.9 + lp * 1.3) * exp(-t * 22.0) * 0.9
+	return _make(a)
+
+
+## Rosnado de zumbi: grave áspero, bem curto.
+func _snarl(secs: float, f: float) -> AudioStreamWAV:
+	var a := _buf(secs)
+	var ph := 0.0
+	var lp := 0.0
+	for i in a.size():
+		var t := float(i) / RATE
+		var u := t / secs
+		ph += f * (1.0 + 0.3 * sin(TAU * 17.0 * t)) / RATE
+		var pulse := 1.0 if fposmod(ph, 1.0) < 0.3 else -1.0
+		lp += (pulse - lp) * 0.22
+		a[i] = (lp * 0.7 + _rng.randf_range(-0.5, 0.5) * 0.35) * sin(PI * u) * (0.6 + 0.4 * sin(TAU * 22.0 * t)) * 0.85
+	return _make(a)
+
+
+func _crunch(secs: float) -> AudioStreamWAV:
+	var a := _buf(secs)
+	var st := {}
+	var bites := [0.0, 0.17, 0.33, 0.47]
+	for i in a.size():
+		var t := float(i) / RATE
+		var v := 0.0
+		for b in bites:
+			if t >= b:
+				v += _bp(_rng.randf_range(-1.0, 1.0), 400.0, 4500.0, st) * exp(-(t - b) * 38.0)
+		a[i] = v * 0.9
+	return _make(a)
+
+
+func _gulp(secs: float) -> AudioStreamWAV:
+	var a := _buf(secs)
+	var gulps := [0.05, 0.28, 0.5]
+	for i in a.size():
+		var t := float(i) / RATE
+		var v := 0.0
+		for g in gulps:
+			if t >= g:
+				var d: float = t - g
+				v += sin(TAU * lerpf(180.0, 330.0, minf(d * 8.0, 1.0)) * d) * exp(-d * 14.0)
+		a[i] = v * 0.55
+	return _make(a)
+
+
+func _hammer(secs: float) -> AudioStreamWAV:
+	var a := _buf(secs)
+	for i in a.size():
+		var t := float(i) / RATE
+		var v := 0.0
+		for b in [0.0, 0.22, 0.4]:
+			if t >= b:
+				var d: float = t - b
+				v += (sin(TAU * 900.0 * d) * 0.5 + sin(TAU * 240.0 * d) * 0.5 + _rng.randf_range(-0.3, 0.3)) * exp(-d * 55.0)
+		a[i] = v * 0.7
+	return _make(a)
+
+
+func _cloth_rip(secs: float) -> AudioStreamWAV:
+	var a := _buf(secs)
+	var st := {}
+	for i in a.size():
+		var t := float(i) / RATE
+		var u := t / secs
+		a[i] = _bp(_rng.randf_range(-1.0, 1.0), 1200.0, 6500.0, st) * (0.5 + 0.5 * sin(TAU * 38.0 * t)) * sin(PI * u) * 0.8
+	return _make(a)
+
+
+func _crash_snd(secs: float) -> AudioStreamWAV:
+	var a := _buf(secs)
+	var st := {}
+	for i in a.size():
+		var t := float(i) / RATE
+		var v := _bp(_rng.randf_range(-1.0, 1.0), 200.0, 5000.0, st) * exp(-t * 7.0) * 1.2
+		v += sin(TAU * 55.0 * t) * exp(-t * 9.0) * 0.8
+		for m in [[0.0, 640.0], [0.05, 910.0], [0.12, 520.0]]:
+			if t >= m[0]:
+				v += sin(TAU * m[1] * (t - m[0])) * exp(-(t - m[0]) * 20.0) * 0.4
+		a[i] = v * 0.5
+	return _make(a)
+
+
+func _starter(secs: float) -> AudioStreamWAV:
+	var a := _buf(secs)
+	var lp := 0.0
+	for i in a.size():
+		var t := float(i) / RATE
+		var rpm := lerpf(7.0, 14.0, minf(t / 0.8, 1.0))
+		var chug := fposmod(t * rpm, 1.0) < 0.5
+		lp += ((1.0 if chug else -1.0) * 0.5 - lp) * 0.08
+		var catch := clampf((t - 0.8) / 0.1, 0.0, 1.0)
+		a[i] = (lp * (1.0 - catch) + sin(TAU * 48.0 * t) * 0.4 * catch * exp(-(t - 0.8) * 3.0)) * minf(t * 30.0, 1.0) * 0.9
+	return _make(a)
+
+
+func _bird(secs: float, f: float) -> AudioStreamWAV:
+	var a := _buf(secs)
+	var ph := 0.0
+	for i in a.size():
+		var t := float(i) / RATE
+		var u := t / secs
+		var trill := 0.5 + 0.5 * sin(TAU * (7.0 + 5.0 * u) * t)
+		ph += (f * (1.0 + 0.25 * sin(TAU * 3.0 * u) + 0.4 * u)) / RATE
+		a[i] = sin(TAU * ph) * trill * sin(PI * u) * 0.45
+	return _make(a)
+
+
+func _bark(secs: float, f: float) -> AudioStreamWAV:
+	var a := _buf(secs)
+	var ph := 0.0
+	var lp := 0.0
+	for i in a.size():
+		var t := float(i) / RATE
+		var env := exp(-t * 11.0) * minf(t * 120.0, 1.0)
+		ph += f * (1.0 - t * 0.9) / RATE
+		var saw := fposmod(ph, 1.0) * 2.0 - 1.0
+		lp += (saw - lp) * 0.2
+		a[i] = (lp * 0.8 + _rng.randf_range(-0.3, 0.3) * 0.3) * env * 0.8
+	return _make(a)
+
+
+func _owl(secs: float) -> AudioStreamWAV:
+	var a := _buf(secs)
+	for i in a.size():
+		var t := float(i) / RATE
+		var v := 0.0
+		for h in [[0.0, 360.0], [0.55, 330.0], [0.8, 330.0]]:
+			if t >= h[0]:
+				var d: float = t - h[0]
+				v += sin(TAU * h[1] * d) * sin(PI * clampf(d / 0.35, 0.0, 1.0)) * 0.45
+		a[i] = v * 0.6
+	return _make(a)
+
+
+func _fire_loop(secs: float) -> AudioStreamWAV:
+	var n := int(secs * RATE)
+	var raw := PackedFloat32Array()
+	raw.resize(n)
+	var lp := 0.0
+	var pop := 0.0
+	for i in n:
+		lp += (_rng.randf_range(-1.0, 1.0) - lp) * 0.05
+		if _rng.randf() < 0.0009:
+			pop = _rng.randf_range(0.5, 1.0)
+		pop *= 0.985
+		raw[i] = lp * 0.9 + _rng.randf_range(-1.0, 1.0) * pop * 0.5
+	return _make(_crossfade_loop(raw), true)
+
+
+func _gen_loop(secs: float) -> AudioStreamWAV:
+	var n := int(secs * RATE)
+	var raw := PackedFloat32Array()
+	raw.resize(n)
+	var lp := 0.0
+	for i in n:
+		var t := float(i) / RATE
+		var ph := fposmod(t * 40.0, 1.0)  # 40 Hz (inteiro de ciclos em 1 s => loop limpo)
+		var saw := ph * 2.0 - 1.0
+		lp += (saw - lp) * 0.12
+		raw[i] = lp * 0.7 + sin(TAU * 80.0 * t) * 0.3 + _rng.randf_range(-0.08, 0.08)
+	return _make(raw, true)
+
+
+func _crickets_loop(secs: float) -> AudioStreamWAV:
+	var n := int(secs * RATE)
+	var raw := PackedFloat32Array()
+	raw.resize(n)
+	for i in n:
+		var t := float(i) / RATE
+		var chirp := 1.0 if fposmod(t * 4.0 / secs * 3.0, 1.0) < 0.5 else 0.0
+		var trem := 0.5 + 0.5 * sin(TAU * 38.0 * t)
+		raw[i] = sin(TAU * 4300.0 * t) * trem * chirp * 0.3 + sin(TAU * 3700.0 * t) * (0.5 + 0.5 * sin(TAU * 31.0 * t)) * (1.0 - chirp) * 0.15
+	return _make(_crossfade_loop(raw), true)
+
+
+## Cria um player 3D em loop para quem quiser (gerador, fogueira). O chamador faz add_child.
+func loop_3d(name: String, db: float = -6.0, unit: float = 6.0, max_dist: float = 45.0) -> AudioStreamPlayer3D:
+	var p := AudioStreamPlayer3D.new()
+	if _sounds.has(name):
+		p.stream = _sounds[name][0]
+	p.unit_size = unit
+	p.max_distance = max_dist
+	p.volume_db = db
+	p.autoplay = true
+	return p
+
+
+## Camada ambiente: pássaros de dia, grilos / coruja / cachorro à noite (sem chuva e fora de casa).
+func _ambient(delta: float, ingame: bool, sheltered: bool, player) -> void:
+	var h: float = GameManager.hour_of_day
+	var night := h >= 20.0 or h < 5.0
+	var day := h >= 6.5 and h < 18.5
+	var dry := GameManager.rain_amount < 0.15
+	var cr_db := -80.0
+	if ingame and night and dry:
+		cr_db = -30.0 - (10.0 if sheltered else 0.0)
+	_crickets.volume_db = lerpf(_crickets.volume_db, cr_db, 1.0 - exp(-1.5 * delta))
+	if not ingame or player == null or sheltered or not dry:
+		return
+	_bird_t -= delta
+	_night_t -= delta
+	if day and _bird_t <= 0.0:
+		_bird_t = _rng.randf_range(4.0, 11.0)
+		var ang := _rng.randf() * TAU
+		var pos: Vector3 = player.global_position + Vector3(cos(ang), 0.0, sin(ang)) * _rng.randf_range(10.0, 35.0) + Vector3(0, 5.0, 0)
+		for k in _rng.randi_range(1, 3):
+			get_tree().create_timer(0.35 * k).timeout.connect(play_at.bind("bird", pos, -4.0, _rng.randf_range(0.9, 1.2)))
+	if night and _night_t <= 0.0:
+		_night_t = _rng.randf_range(14.0, 35.0)
+		var a2 := _rng.randf() * TAU
+		var pos2: Vector3 = player.global_position + Vector3(cos(a2), 0.0, sin(a2)) * _rng.randf_range(40.0, 80.0)
+		if _rng.randf() < 0.5:
+			play_at("owl", pos2 + Vector3(0, 6.0, 0), -2.0)
+		else:
+			for k in _rng.randi_range(1, 4):
+				get_tree().create_timer(0.45 * k).timeout.connect(play_at.bind("dog", pos2, 3.0, _rng.randf_range(0.85, 1.05)))

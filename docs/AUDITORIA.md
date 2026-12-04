@@ -64,3 +64,9 @@ Tela `lobby_menu.gd`: presets (Fácil/Normal/Difícil/Pesadelo) + regras: popula
 - Janelas reais nas casas (vidro / quebrada / barricada): quebrar, passar, barricar (martelo + 2 tábuas + 3 pregos), desmontar. Zumbis perseguindo atravessam janelas quebradas.
 - Gerador no quintal (~14% das casas): liga com combustível (galão = 10 min), acende luzes próximas e faz barulho.
 - Geladeira nas casas: comida fresca; sem energia (rede ou gerador) vira "Comida estragada".
+
+## Áudio v2
+- Sons novos (sintetizados): porta abrindo/fechando/arrombada, madeira quebrando, vidro, martelo, golpe em carne, rosnado de zumbi, mordida, comer, beber, curativo, pulo/aterrissagem, vasculhar caixas, batida e partida do carro.
+- Ambiente: pássaros de dia, grilos + coruja + cachorro distante à noite (somem na chuva e dentro de casa).
+- Gerador e fogueira têm som em loop posicional.
+- Ainda sintético e não ouvido por mim: ajustar volumes conforme o feedback no celular.

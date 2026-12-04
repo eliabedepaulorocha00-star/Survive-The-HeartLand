@@ -53,6 +53,7 @@ const PRESETS := {
 }
 var rules: Dictionary = PRESETS["Normal"].duplicate()
 var world_seed: int = 0  # 0 = cidade clássica (Millbrook); outro valor = mundo aleatório gerado dessa semente
+var hour_of_day: float = 12.0
 
 
 func rule_val(key: String):

@@ -90,7 +90,7 @@ func interact(player) -> void:
 		var eq: Dictionary = player.inventory.equipped_entry()
 		if not eq.is_empty() and str(eq.get("id", "")) == "crowbar":
 			locked = false
-			AudioManager.play_at("hit", global_position + Vector3(0, 1.0, 0), 2.0, 0.8)
+			AudioManager.play_at("wood_break", global_position + Vector3(0, 1.0, 0), 0.0, 1.2)
 			GameManager.emit_sound(global_position, 28.0)
 			GameManager.notify("Você arrombou a porta (fez barulho)")
 		else:
@@ -98,14 +98,14 @@ func interact(player) -> void:
 		return
 	open = not open
 	_apply()
-	AudioManager.play_at("pickup", global_position + Vector3(0, 1.0, 0), -6.0, 0.6)
+	AudioManager.play_at("door_open" if open else "door_close", global_position + Vector3(0, 1.0, 0), -2.0)
 
 
 ## Dano de zumbis (e de qualquer coisa). Quebrou = some.
 func damage(amount: float) -> bool:
 	hp -= amount
 	if hp <= 0.0:
-		AudioManager.play_at("hit", global_position + Vector3(0, 1.0, 0), 2.0, 0.6)
+		AudioManager.play_at("wood_break", global_position + Vector3(0, 1.0, 0), 2.0)
 		queue_free()
 		return true
 	return false

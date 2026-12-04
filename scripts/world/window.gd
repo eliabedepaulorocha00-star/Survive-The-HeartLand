@@ -130,7 +130,7 @@ func interact(player) -> void:
 				player.inventory.consume_n("plank", 2)
 				player.inventory.consume_n("nails", 3)
 				_set_state(S.BOARDED)
-				AudioManager.play_at("hit", global_position + Vector3(0, 1.5, 0), -2.0, 1.0)
+				AudioManager.play_at("hammer", global_position + Vector3(0, 1.5, 0), 0.0)
 				GameManager.emit_sound(global_position, 14.0)
 				GameManager.notify("Janela barricada")
 			else:
@@ -144,14 +144,14 @@ func interact(player) -> void:
 		S.BOARDED:
 			player.inventory.add("plank", 1)
 			_set_state(S.BROKEN)
-			AudioManager.play_at("hit", global_position + Vector3(0, 1.5, 0), -4.0, 1.2)
+			AudioManager.play_at("wood_break", global_position + Vector3(0, 1.5, 0), -6.0, 1.3)
 			GameManager.emit_sound(global_position, 12.0)
 			GameManager.notify("Você desmontou a barricada (+1 tábua)")
 
 
 func _break(noisy: bool) -> void:
 	_set_state(S.BROKEN)
-	AudioManager.play_at("hit", global_position + Vector3(0, 1.5, 0), 3.0, 1.6)
+	AudioManager.play_at("glass_break", global_position + Vector3(0, 1.5, 0), 1.0)
 	if noisy:
 		GameManager.emit_sound(global_position, 30.0)
 		GameManager.notify("Você quebrou a janela (fez barulho)")

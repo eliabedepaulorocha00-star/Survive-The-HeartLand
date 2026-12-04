@@ -68,6 +68,7 @@ func _process(delta: float) -> void:
 		return
 	# Tempo do jogo
 	hour += delta * 24.0 / (float(GameSettings.day_minutes()) * 60.0)
+	GameManager.hour_of_day = hour
 	_tick_day()
 
 	# Clima

@@ -162,6 +162,8 @@ func _enter(player) -> void:
 	_claim()
 	driver = player
 	engine_on = fuel > 0.0
+	if engine_on:
+		AudioManager.play_at("car_start", global_position, 0.0)
 	player.begin_driving(self)
 	if not engine_on:
 		GameManager.notify("Sem combustível. Procure um galão de gasolina.")
@@ -316,7 +318,7 @@ func _update_driver(_delta: float) -> void:
 func _crash(force: float) -> void:
 	hp = maxf(0.0, hp - force * 7.0 * (1.0 - 0.3 * Skills.f("mechanics")))
 	speed *= 0.25
-	AudioManager.play_at("hit", global_position, 2.0, 0.6)
+	AudioManager.play_at("car_crash", global_position, 3.0)
 	GameManager.emit_sound(global_position, 55.0)
 	if driver != null and force > 6.0:
 		driver.take_damage(force * 1.6)

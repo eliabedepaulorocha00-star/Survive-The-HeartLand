@@ -71,7 +71,7 @@ func _physics_process(delta: float) -> void:
 		return
 	if state != _last_state:
 		if state == State.CHASE and _last_state != State.ATTACK:
-			AudioManager.play_at("groan", global_position + Vector3(0, 1.5, 0), 2.0, 1.1)
+			AudioManager.play_at("zsnarl", global_position + Vector3(0, 1.5, 0), 3.0)
 		_last_state = state
 	_groan_t -= delta
 	if _groan_t <= 0.0:
@@ -273,7 +273,7 @@ func _break_structures(delta: float) -> void:
 			if _struct_t <= 0.0:
 				_struct_t = 0.9
 				_model.play_attack("lunge", 0.5)
-				AudioManager.play_at("hit", col.global_position + Vector3(0, 0.8, 0), -2.0, 0.7)
+				AudioManager.play_at("wood_break", col.global_position + Vector3(0, 0.8, 0), -8.0, 0.8)
 			return
 
 
@@ -338,7 +338,8 @@ func take_damage(amount: float, from_pos: Vector3, knock: float = 0.0, finisher:
 	if state == State.DEAD:
 		return
 	health -= amount
-	AudioManager.play_at("zhit", global_position + Vector3(0, 1.2, 0), 0.0)
+	AudioManager.play_at("flesh_hit", global_position + Vector3(0, 1.2, 0), 1.0)
+	AudioManager.play_at("zhit", global_position + Vector3(0, 1.2, 0), -4.0)
 	var push := global_position - from_pos
 	push.y = 0.0
 	if state != State.DOWN:

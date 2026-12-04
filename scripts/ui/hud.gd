@@ -355,6 +355,7 @@ func open_inventory(cont = null) -> void:
 	if GameManager.state != GameManager.State.IN_GAME:
 		return
 	if cont != null:
+		AudioManager.play("rustle", -6.0)
 		cont.open_loot()  # o loot só é sorteado na primeira abertura
 	_inv_screen = InventoryScreenScript.new()
 	_inv_screen.player = player

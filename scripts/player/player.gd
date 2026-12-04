@@ -234,6 +234,7 @@ func try_jump() -> void:
 	if dead or ui_locked or not is_on_floor() or crouching or exhausted or stamina < JUMP_COST:
 		return
 	velocity.y = JUMP_SPEED
+	AudioManager.play("jump", -10.0)
 	stamina -= JUMP_COST
 	_regen_timer = REGEN_DELAY
 	noise_radius = maxf(noise_radius, 10.0)
@@ -426,7 +427,11 @@ func _physics_process(delta: float) -> void:
 		velocity.y = 0.0
 	else:
 		velocity.y -= GRAVITY * delta
+	var was_air := not is_on_floor()
+	var fall_v := velocity.y
 	move_and_slide()
+	if was_air and is_on_floor() and fall_v < -4.0:
+		AudioManager.play("land", clampf(-14.0 + absf(fall_v), -14.0, -2.0))
 
 	# Corpo vira para onde anda (3ª pessoa) ou para onde a câmera olha (1ª pessoa)
 	var face_yaw := _body.rotation.y
@@ -656,6 +661,7 @@ func _interact() -> void:
 
 
 func _pickup(g) -> void:
+	AudioManager.play("rustle", -10.0)
 	AudioManager.play("pickup", -8.0)
 	var id: String = g.item_id
 	var want: int = g.count
@@ -755,8 +761,12 @@ func use_item(uid: int) -> void:
 	var verb := "Usou"
 	if str(data["cat"]) == "food":
 		verb = "Comeu"
+		AudioManager.play("eat", -4.0)
 	elif str(data["cat"]) == "drink":
 		verb = "Bebeu"
+		AudioManager.play("drink", -4.0)
+	elif heal > 0.0 or treated:
+		AudioManager.play("bandage", -4.0)
 	GameManager.notify("%s: %s" % [verb, nm])
 	if harm > 0.0:
 		_vital_damage(harm)
@@ -965,7 +975,7 @@ func _resolve_melee(stats: Dictionary) -> void:
 			_blood_puff(z.hit_point() + Vector3(0.0, 0.9, 0.0))
 			hit = true
 	GameManager.emit_sound(global_position, 14.0)
-	AudioManager.play("hit" if hit else "swing", -4.0)
+	AudioManager.play("flesh_hit" if hit else "swing", -3.0)
 	if hit:
 		rig.shake(0.25)
 		_wear_weapon()
@@ -1324,6 +1334,7 @@ func take_damage(amount: float) -> void:
 		return
 	health -= amount
 	AudioManager.play("hurt", -3.0)
+	AudioManager.play("flesh_hit", -6.0, 0.8)
 	rig.shake(0.5)
 	if GameSettings.vibration:
 		Input.vibrate_handheld(60)

@@ -13,12 +13,16 @@ var kind: String = "generator"
 
 var _noise_t: float = 0.0
 var _light: OmniLight3D
+var _hum: AudioStreamPlayer3D
 
 
 func _ready() -> void:
 	add_to_group("doors")
 	add_to_group("generators")
 	fuel = [0.0, 0.0, 120.0, 300.0, 600.0][randi() % 5]
+	_hum = AudioManager.loop_3d("gen_loop", -10.0, 6.0, 55.0)
+	_hum.autoplay = false
+	add_child(_hum)
 	_light = OmniLight3D.new()
 	_light.light_color = Color(1.0, 0.6, 0.3)
 	_light.omni_range = 3.0
@@ -63,7 +67,11 @@ func damage(_a: float) -> bool:
 func _process(delta: float) -> void:
 	if not running:
 		_light.light_energy = 0.0
+		if _hum.playing:
+			_hum.stop()
 		return
+	if not _hum.playing:
+		_hum.play()
 	fuel -= delta
 	if fuel <= 0.0:
 		fuel = 0.0
@@ -75,7 +83,6 @@ func _process(delta: float) -> void:
 	if _noise_t <= 0.0:
 		_noise_t = 4.0
 		GameManager.emit_sound(global_position, 55.0)
-		AudioManager.play_at("hit", global_position + Vector3(0, 0.5, 0), -6.0, 0.35)
 
 
 ## Há um gerador ligado perto de `pos`?

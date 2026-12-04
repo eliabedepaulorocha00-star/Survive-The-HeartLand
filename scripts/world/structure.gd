@@ -125,10 +125,14 @@ func _ready() -> void:
 	if kind == "campfire":
 		add_to_group("fires")
 		_build_flames()
+		_crackle = AudioManager.loop_3d("fire", -12.0, 3.0, 28.0)
+		_crackle.autoplay = false
+		add_child(_crackle)
 	elif kind == "rain_barrel":
 		_build_water()
 
 
+var _crackle: AudioStreamPlayer3D
 var _water: MeshInstance3D
 var _roof_t: float = 0.0
 var _open_sky: bool = true
@@ -197,6 +201,11 @@ func _process(delta: float) -> void:
 		return
 	_t += delta
 	var on := fuel > 0.0
+	if _crackle != null and on != _crackle.playing:
+		if on:
+			_crackle.play()
+		else:
+			_crackle.stop()
 	if on:
 		fuel = maxf(0.0, fuel - delta)
 	for i in _flames.size():
@@ -234,7 +243,7 @@ func _process_barrel(delta: float) -> void:
 func damage(amount: float) -> bool:
 	hp -= amount
 	if hp <= 0.0:
-		AudioManager.play_at("hit", global_position + Vector3(0, 0.8, 0), 2.0, 0.6)
+		AudioManager.play_at("wood_break", global_position + Vector3(0, 0.8, 0), 0.0)
 		queue_free()
 		return true
 	return false
