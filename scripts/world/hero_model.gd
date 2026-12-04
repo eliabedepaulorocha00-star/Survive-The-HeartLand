@@ -371,10 +371,11 @@ func _place_hand(sk: Skeleton3D) -> void:
 	if armed == "gun" and _aim_w > 0.5:
 		var a := lerpf(0.12, 0.0, _raise)
 		d = (xf.basis * Vector3(cos(a), sin(a), 0.0)).normalized()
-	if armed == "melee" and _mel_w > 0.01:
-		# o pulso levanta a arma: ela aponta para cima e à frente (60° acima do antebraço relaxado)
-		var right_ax: Vector3 = global_transform.basis.x
-		d = d.rotated(right_ax, 1.05 * _mel_w)
+	if armed == "melee" and _mel_w > 0.01 and _swing_p < 0.0:
+		# a arma fica inclinada ~57° para cima e à frente, firme, andando ou correndo (não depende do balanço do braço)
+		var f0: Vector3 = -global_transform.basis.z
+		var want: Vector3 = (f0 * cos(1.0) + Vector3.UP * sin(1.0)).normalized()
+		d = d.slerp(want, clampf(_mel_w * 1.3, 0.0, 1.0)).normalized()
 	var y := -d
 	var fwd: Vector3 = -global_transform.basis.z
 	var up := Vector3.UP
@@ -437,7 +438,7 @@ func animate(speed: float, delta: float) -> void:
 	if armed == "gun":
 		aim = 1.0
 	elif armed == "melee":
-		mel = 1.0 if speed < 4.5 else 0.6
+		mel = 1.0
 	if _attack_kind != "":
 		_attack_t += delta
 		var p := clampf(_attack_t / _attack_dur, 0.0, 1.0)
