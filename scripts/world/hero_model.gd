@@ -352,10 +352,9 @@ func _melee_arms(sk: Skeleton3D, w: float) -> void:
 	var sl: Vector3 = sk.get_bone_global_pose(sk.find_bone("L_Upperarm")).origin
 	var mid := (sr + sl) * 0.5
 	var sway := sin(_time * 1.6) * 0.008
-	var rt: Vector3 = mid + Vector3(0.19, -0.06 + sway, 0.10)
-	var lt: Vector3 = mid + Vector3(0.13, -0.11 + sway, 0.04)
-	_ik_arm(sk, sk.find_bone("R_Upperarm"), sk.find_bone("R_Forearm"), sk.find_bone("R_Hand"), rt, Vector3(0.0, -1.0, 0.7))
-	_ik_arm(sk, sk.find_bone("L_Upperarm"), sk.find_bone("L_Forearm"), sk.find_bone("L_Hand"), lt, Vector3(0.0, -1.0, -0.7))
+	# só a mão direita segura a arma (à frente do quadril, antebraço relaxado); a esquerda continua balançando na animação
+	var rt: Vector3 = mid + Vector3(0.17, -0.16 + sway, 0.15)
+	_ik_arm(sk, sk.find_bone("R_Upperarm"), sk.find_bone("R_Forearm"), sk.find_bone("R_Hand"), rt, Vector3(0.0, -1.0, 0.9))
 	for n in names:
 		var bi := sk.find_bone(n)
 		sk.set_bone_pose_rotation(bi, (orig[n] as Quaternion).slerp(sk.get_bone_pose_rotation(bi), w))
@@ -372,6 +371,10 @@ func _place_hand(sk: Skeleton3D) -> void:
 	if armed == "gun" and _aim_w > 0.5:
 		var a := lerpf(0.12, 0.0, _raise)
 		d = (xf.basis * Vector3(cos(a), sin(a), 0.0)).normalized()
+	if armed == "melee" and _mel_w > 0.01:
+		# o pulso levanta a arma: ela aponta para cima e à frente (60° acima do antebraço relaxado)
+		var right_ax: Vector3 = global_transform.basis.x
+		d = d.rotated(right_ax, 1.05 * _mel_w)
 	var y := -d
 	var fwd: Vector3 = -global_transform.basis.z
 	var up := Vector3.UP
