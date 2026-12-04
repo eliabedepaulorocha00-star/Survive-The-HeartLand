@@ -5,6 +5,7 @@ extends RefCounted
 ## Convenção dos prédios: origem no centro do terreno, porta na frente (+Z local).
 
 const FaucetScript = preload("res://scripts/world/faucet.gd")
+const DoorScript = preload("res://scripts/world/door.gd")
 const HOUSE_WALLS := [
 	Color(0.78, 0.76, 0.70), Color(0.72, 0.68, 0.58), Color(0.60, 0.68, 0.74),
 	Color(0.62, 0.72, 0.62), Color(0.85, 0.84, 0.80), Color(0.55, 0.40, 0.30),
@@ -383,6 +384,13 @@ func house(xf: Transform3D, w: float = 0.0, d: float = 0.0, wall_override: Color
 	if rng.randf() < 0.3:
 		pickup("canned_beans", 1, xf * Vector3(1.0, 0.07, 1.5))
 	house_extras(xf, w, d, wall)
+	# porta de verdade no vão da frente (dobradiça à esquerda, de quem entra)
+	var dr = DoorScript.new()
+	var roll := rng.randf()
+	dr.locked = roll < 0.18
+	dr.open = roll > 0.55
+	chunk.add_child(dr)
+	dr.transform = xf * Transform3D(Basis(), Vector3(-0.9, 0.0, d * 0.5))
 
 
 ## Detalhes de fora: gramado, varanda, chaminé, cerca branca, caixa de correio.

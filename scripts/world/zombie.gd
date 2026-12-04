@@ -267,7 +267,7 @@ var _struct_t: float = 0.0
 func _break_structures(delta: float) -> void:
 	for i in get_slide_collision_count():
 		var col = get_slide_collision(i).get_collider()
-		if col != null and is_instance_valid(col) and col.is_in_group("structures") and col.blocks:
+		if col != null and is_instance_valid(col) and (col.is_in_group("structures") or col.is_in_group("doors")) and col.blocks:
 			col.damage(9.0 * delta)
 			_struct_t -= delta
 			if _struct_t <= 0.0:

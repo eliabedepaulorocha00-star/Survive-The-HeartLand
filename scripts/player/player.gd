@@ -582,7 +582,7 @@ func _update_target() -> void:
 		if d4 < fa.REACH and d4 < best:
 			best = d4
 			_target = fa
-	for st in get_tree().get_nodes_in_group("structures"):
+	for st in get_tree().get_nodes_in_group("structures") + get_tree().get_nodes_in_group("doors"):
 		var off2: Vector3 = st.global_position - global_position
 		off2.y = 0.0
 		var d3: float = off2.length()
@@ -611,6 +611,10 @@ func _update_target() -> void:
 		hint_text = "%s - toque em USAR" % _target.title()
 		if controls != null:
 			controls.action_label = "USAR"
+	elif _target.is_in_group("doors"):
+		hint_text = "%s - toque em %s" % [_target.title(), _target.action_label()]
+		if controls != null:
+			controls.action_label = _target.action_label()
 	elif _target.is_in_group("structures"):
 		var lbl := "DESMONTAR"
 		if _target.kind == "campfire":
@@ -645,7 +649,7 @@ func _interact() -> void:
 		_target.use(self)
 	elif _target.is_in_group("containers"):
 		container_opened.emit(_target)
-	elif _target.is_in_group("structures") or _target.is_in_group("faucets"):
+	elif _target.is_in_group("structures") or _target.is_in_group("faucets") or _target.is_in_group("doors"):
 		_target.interact(self)
 	else:
 		_pickup(_target)

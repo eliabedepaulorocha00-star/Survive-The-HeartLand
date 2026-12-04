@@ -271,7 +271,7 @@ func _crouch_legs(sk: Skeleton3D, k: float) -> void:
 		feet[side] = sk.get_bone_global_pose(fi)
 	var hg: Transform3D = sk.get_bone_global_pose(hip)
 	var rg: Transform3D = sk.get_bone_global_pose(root)
-	var target: Vector3 = hg.origin + Vector3(0.0, -0.13 * k, -0.01 * k)
+	var target: Vector3 = hg.origin + Vector3(0.0, -0.10 * k, -0.01 * k)
 	sk.set_bone_pose_position(hip, rg.affine_inverse() * target)
 	for side in ["L", "R"]:
 		var th := sk.find_bone(side + "_Thigh")

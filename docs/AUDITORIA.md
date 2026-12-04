@@ -24,7 +24,7 @@ Engine: Godot 4.3 (os prompts pedem Unity/C#; tudo foi adaptado).
 | 23 | IA sensorial | ✅ | Alarmes de carro, janelas quebrando |
 | 24 | Hordas | 🟡 | Instancing / IA a 2 Hz longe (otimização) |
 | 25 | Combate | ✅ | Equilíbrio no celular |
-| 26 | Barricadas/construção | 🟡 | Barricada, parede e fogueira com prévia, giro, vida e desmontar; faltam portas/janelas das casas, portão, coletor de chuva, cercas |
+| 26 | Barricadas/construção | 🟡 | Barricada, parede e fogueira com prévia, giro, vida e desmontar; portas das casas ✅ (abrir/fechar, trancadas, zumbis quebram); faltam janelas, portão, coletor de chuva, cercas |
 | 27 | Veículos | ✅ | Carros/caminhonete dirigíveis: combustível (galão), motor com vida, ligação direta (chave de fenda), atropelar, batida, faróis, som, save. Falta: peças/mecânica, outros tipos |
 | 28 | Skills | ✅ | 5 habilidades por prática (nv 0-10) + livros que dobram o XP; save; lista na mochila |
 | 29 | Multiplayer | ❌ | Netcode |
