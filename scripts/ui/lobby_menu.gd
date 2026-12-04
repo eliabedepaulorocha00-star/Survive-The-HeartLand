@@ -4,6 +4,8 @@ extends Control
 var _values: Dictionary = {}
 var _labels: Dictionary = {}
 var _preset_label: Label
+var _world_label: Label
+var _seed: int = 0
 
 
 func _ready() -> void:
@@ -37,6 +39,21 @@ func _ready() -> void:
 		var b := _btn(name, 130.0)
 		b.pressed.connect(func(): _apply_preset(name))
 		pr.add_child(b)
+
+	var wr := HBoxContainer.new()
+	wr.add_theme_constant_override("separation", 8)
+	root.add_child(wr)
+	_world_label = Label.new()
+	_world_label.custom_minimum_size = Vector2(380.0, 0.0)
+	_world_label.add_theme_font_size_override("font_size", 20)
+	_world_label.add_theme_color_override("font_color", Color(1.0, 0.8, 0.45))
+	wr.add_child(_world_label)
+	var classic := _btn("CLÁSSICO", 150.0)
+	classic.pressed.connect(func(): _set_seed(0))
+	wr.add_child(classic)
+	var roll := _btn("SORTEAR MUNDO", 220.0)
+	roll.pressed.connect(func(): _set_seed(randi_range(100000, 999999)))
+	wr.add_child(roll)
 
 	var scroll := ScrollContainer.new()
 	scroll.size_flags_vertical = Control.SIZE_EXPAND_FILL
@@ -109,7 +126,13 @@ func _step(key: String, dir: int) -> void:
 	_refresh()
 
 
+func _set_seed(v: int) -> void:
+	_seed = v
+	_refresh()
+
+
 func _refresh() -> void:
+	_world_label.text = "Mundo: Millbrook (clássico)" if _seed == 0 else "Mundo aleatório #%d" % _seed
 	for d in GameManager.RULE_DEFS:
 		_labels[d["key"]].text = d["opts"][int(_values[d["key"]])][0]
 	var found := "Personalizado"
@@ -121,6 +144,7 @@ func _refresh() -> void:
 
 func _start() -> void:
 	GameManager.rules = _values.duplicate()
+	GameManager.world_seed = _seed
 	SaveManager.delete_save()
 	SaveManager.pending = {}
 	GameManager.start_game()

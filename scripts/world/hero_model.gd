@@ -271,7 +271,9 @@ func _crouch_legs(sk: Skeleton3D, k: float) -> void:
 		feet[side] = sk.get_bone_global_pose(fi)
 	var hg: Transform3D = sk.get_bone_global_pose(hip)
 	var rg: Transform3D = sk.get_bone_global_pose(root)
-	var target: Vector3 = hg.origin + Vector3(0.0, -0.10 * k, -0.01 * k)
+	# parado: agacha fundo; andando agachado: quadril desce pouco (senão a passada vira um avanço com o joelho no chão)
+	var drop := lerpf(0.10, 0.045, clampf(_speed / 1.3, 0.0, 1.0))
+	var target: Vector3 = hg.origin + Vector3(0.0, -drop * k, -0.01 * k)
 	sk.set_bone_pose_position(hip, rg.affine_inverse() * target)
 	for side in ["L", "R"]:
 		var th := sk.find_bone(side + "_Thigh")
@@ -468,7 +470,7 @@ func animate(speed: float, delta: float) -> void:
 	if speed > 4.5:
 		want_lean = 0.07
 	elif crouch:
-		want_lean = 0.12
+		want_lean = 0.2
 	_lean = lerpf(_lean, want_lean, 1.0 - exp(-6.0 * delta))
 	_flinch = maxf(0.0, _flinch - delta * 3.0)
 	# o modelo olha para +X (dele): inclinar para frente = girar em Z negativo; rolar de lado = girar em X

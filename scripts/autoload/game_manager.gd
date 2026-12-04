@@ -52,6 +52,7 @@ const PRESETS := {
 	"Pesadelo": {"pop": 4, "horde": 3, "zspeed": 2, "loot": 0, "needs": 2, "power": 0, "water": 0},
 }
 var rules: Dictionary = PRESETS["Normal"].duplicate()
+var world_seed: int = 0  # 0 = cidade clássica (Millbrook); outro valor = mundo aleatório gerado dessa semente
 
 
 func rule_val(key: String):

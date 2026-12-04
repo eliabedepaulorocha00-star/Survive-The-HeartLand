@@ -101,6 +101,10 @@ func _process(delta: float) -> void:
 # --- Layout fixo da cidade ---
 
 func _build_layout() -> void:
+	if GameManager.world_seed != 0:
+		_build_layout_random(GameManager.world_seed)
+		_index_lots()
+		return
 	_roads = [
 		{"h": true, "c": 8.0, "a": -350.0, "b": 350.0, "w": 7.0, "col": ASPHALT, "t": 0.04, "dash": true},
 		{"h": false, "c": 0.0, "a": 8.0, "b": 330.0, "w": 7.0, "col": ASPHALT, "t": 0.04, "dash": true},
@@ -157,6 +161,130 @@ func _build_layout() -> void:
 	_lot("barn", -230.0, 76.0, 90.0, 12.0)
 	_lot("house", 180.0, -230.0, 0.0, 8.0)
 	_lot("house", -250.0, -250.0, 0.0, 8.0)
+	_index_lots()
+
+
+## Mundo aleatório: a mesma semente sempre gera a mesma cidade. Semente 0 = "Millbrook" clássica.
+## Sempre: rodovia leste-oeste em z=8, casa inicial em (0,-6) e caminhonete na estrada.
+func _build_layout_random(sd: int) -> void:
+	var r := RandomNumberGenerator.new()
+	r.seed = sd
+	var main_x := r.randf_range(-22.0, 22.0)
+	var main_len := r.randf_range(250.0, 325.0)
+	_roads = [
+		{"h": true, "c": 8.0, "a": -350.0, "b": 350.0, "w": 7.0, "col": ASPHALT, "t": 0.04, "dash": true},
+		{"h": false, "c": main_x, "a": 8.0, "b": main_len, "w": 7.0, "col": ASPHALT, "t": 0.04, "dash": true},
+	]
+	_lot("start", 0.0, -6.0, 0.0, 10.0)
+	_lot("truck", -12.0, 11.5, 12.0, 4.0)
+	# Ruas transversais
+	var cross: Array = []
+	var z0 := r.randf_range(108.0, 135.0)
+	var n_cross := r.randi_range(2, 4)
+	for i in n_cross:
+		if z0 > main_len - 25.0:
+			break
+		var half := r.randf_range(100.0, 160.0)
+		cross.append({"z": z0, "half": half})
+		_roads.append({"h": true, "c": z0, "a": main_x - half, "b": main_x + half, "w": 6.0, "col": ASPHALT, "t": 0.04, "dash": true})
+		z0 += r.randf_range(52.0, 66.0)
+	# Comércio na Rua Principal (acima da 1ª transversal), um de cada lado a cada ~28 m
+	var shops := ["gas", "store", "pharmacy", "police", "hardware", "diner"]
+	for i in range(shops.size() - 1, 0, -1):
+		var j := r.randi_range(0, i)
+		var t = shops[i]
+		shops[i] = shops[j]
+		shops[j] = t
+	var first_z: float = float(cross[0]["z"]) if not cross.is_empty() else main_len
+	var sz := 34.0
+	var k := 0
+	while k < shops.size() and sz < first_z - 14.0:
+		var east := (k % 2 == 0)
+		var typ: String = shops[k]
+		var rad := 14.0 if typ == "gas" else 10.0
+		_lot(typ, main_x + (24.0 if east else -17.0), sz + r.randf_range(-3.0, 3.0), -90.0 if east else 90.0, rad)
+		if k % 2 == 1:
+			sz += r.randf_range(26.0, 32.0)
+		k += 1
+	# Igreja e caixa-d'água entre/depois das transversais
+	var cz: float = first_z + 30.0
+	if cross.size() >= 2:
+		cz = (float(cross[0]["z"]) + float(cross[1]["z"])) * 0.5
+	if cz < main_len - 10.0:
+		_lot("church", main_x + 22.0, cz, -90.0, 15.0)
+		_lot("watertower", main_x - 26.0, cz, 0.0, 6.0)
+	# Casas ao longo das transversais
+	var dens := r.randf_range(0.65, 0.95)
+	for c in cross:
+		var cz2: float = c["z"]
+		var half2: float = c["half"]
+		var skip := 40.0 if cz2 < 125.0 else 22.0
+		var kx := 0
+		while float(kx) * 26.0 < half2 - 12.0:
+			for sgn in ([1, -1] if kx != 0 else [1]):
+				var x: float = main_x + float(kx * sgn) * 26.0
+				if absf(x - main_x) < skip:
+					continue
+				if r.randf() < dens:
+					_lot("house", x, cz2 - 14.0, 0.0, 8.0)
+				if r.randf() < dens:
+					_lot("house", x, cz2 + 14.0, 180.0, 8.0)
+			kx += 1
+	# Casas ao longo da Rua Principal depois da última transversal
+	var hz: float = (float(cross[cross.size() - 1]["z"]) + 34.0) if not cross.is_empty() else first_z
+	while hz < main_len - 8.0:
+		if r.randf() < dens:
+			_lot("house", main_x + 17.0, hz, -90.0, 8.0)
+		if r.randf() < dens:
+			_lot("house", main_x - 17.0, hz, 90.0, 8.0)
+		hz += 26.0
+	# Estradinhas de terra com fazendas ao norte
+	var fxs: Array = []
+	var tries := 0
+	var n_farms := r.randi_range(2, 3)
+	while fxs.size() < n_farms and tries < 40:
+		tries += 1
+		var fx := r.randf_range(60.0, 210.0) * (1.0 if r.randf() < 0.5 else -1.0)
+		var okx := absf(fx - main_x) > 45.0
+		for o in fxs:
+			if absf(float(o) - fx) < 70.0:
+				okx = false
+		if okx:
+			fxs.append(fx)
+	var field_cols := [Color(0.42, 0.40, 0.18), Color(0.30, 0.38, 0.16), Color(0.36, 0.30, 0.15), Color(0.45, 0.42, 0.22)]
+	for fx2 in fxs:
+		var fxv: float = fx2
+		_roads.append({"h": false, "c": fxv, "a": -350.0, "b": 8.0, "w": 4.0, "col": GRAVEL, "t": 0.03, "dash": false})
+		var s := 1.0 if r.randf() < 0.5 else -1.0
+		var za := r.randf_range(-70.0, -170.0)
+		_lot("farmhouse", fxv + s * 16.0, za, -s * 90.0, 9.0)
+		_lot("barn", fxv + s * 30.0, za - 26.0, -s * 90.0, 12.0)
+		_lot("silo", fxv + s * 42.0, za - 44.0, 0.0, 4.0)
+		_lot("field", fxv + s * 58.0, za + r.randf_range(-20.0, 20.0), 0.0, 32.0, {"w": r.randf_range(46.0, 62.0), "d": r.randf_range(56.0, 72.0), "col": field_cols[r.randi() % field_cols.size()]})
+	# Casas isoladas na rodovia e cabanas remotas
+	var placed: Array = []
+	var n_hw := r.randi_range(4, 7)
+	tries = 0
+	while placed.size() < n_hw and tries < 60:
+		tries += 1
+		var hx := r.randf_range(70.0, 300.0) * (1.0 if r.randf() < 0.5 else -1.0) + main_x * 0.0
+		var okh := true
+		for o2 in placed:
+			if absf(float(o2) - hx) < 48.0:
+				okh = false
+		if okh:
+			placed.append(hx)
+			if r.randf() < 0.5:
+				_lot("house", hx, -8.0, 0.0, 8.0)
+			else:
+				_lot("house", hx, 28.0, 180.0, 8.0)
+	for i in r.randi_range(2, 4):
+		var rx := r.randf_range(120.0, 300.0) * (1.0 if r.randf() < 0.5 else -1.0)
+		var rz := r.randf_range(-300.0, -120.0)
+		_lot("house", rx, rz, r.randf_range(0.0, 360.0), 8.0)
+
+
+func _index_lots() -> void:
 	for lot in _lots:
 		var ci := roundi(float(lot["x"]) / CHUNK)
 		var cj := roundi(float(lot["z"]) / CHUNK)
@@ -296,18 +424,18 @@ func _start_job(k: String) -> void:
 	_job = {"key": k, "i": c.x, "j": c.y, "node": node, "n": 0, "steps": [], "state": st}
 	var steps: Array = _job["steps"]
 	steps.append(_step_roads)
-	steps.append(_step_dress.bind(hash(k) + 31))
+	steps.append(_step_dress.bind(hash(k) + 31 + GameManager.world_seed * 7919))
 	for lot in _lots_by_chunk.get(k, []):
 		steps.append(_step_lot.bind(lot))
 	var trees := _tree_count(c.x, c.y)
 	var tree_rng := RandomNumberGenerator.new()
-	tree_rng.seed = hash(k)
+	tree_rng.seed = hash(k) + GameManager.world_seed * 104729
 	while trees > 0:
 		var n := mini(10, trees)
 		steps.append(_step_trees.bind(n, tree_rng.randi()))
 		trees -= n
-	steps.append(_step_cars.bind(hash(k) + 7))
-	steps.append(_step_loot.bind(hash(k) + 13))
+	steps.append(_step_cars.bind(hash(k) + 7 + GameManager.world_seed * 31))
+	steps.append(_step_loot.bind(hash(k) + 13 + GameManager.world_seed * 17))
 	steps.append(_step_zombies)
 	steps.append(_step_finish)
 
@@ -582,7 +710,7 @@ func _step_zombies() -> void:
 			_spawn_zombie(node, Vector3(-3.0, 0.2, -7.5), false)
 			_spawn_zombie(node, Vector3(3.0, 0.2, -7.0), false)
 	var rng := RandomNumberGenerator.new()
-	rng.seed = hash(str(_job["key"])) + 99
+	rng.seed = hash(str(_job["key"])) + 99 + GameManager.world_seed * 13
 	var rect := _bounds()
 	var near := _near_lots()
 	var tries := 0

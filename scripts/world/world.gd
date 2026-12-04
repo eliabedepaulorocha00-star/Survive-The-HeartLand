@@ -39,6 +39,8 @@ func _ready() -> void:
 	_build_ground()
 	_build_boundaries()
 	_save = SaveManager.take_pending()
+	if not _save.is_empty():
+		GameManager.world_seed = int(_save.get("world_seed", 0))
 	if _save.is_empty():
 		GameManager.roll_utilities()
 		Skills.reset()
@@ -118,6 +120,7 @@ func collect_save() -> Dictionary:
 	data["vehicles"] = vs
 	data["taken"] = chunks.taken_vehicles.keys()
 	data["rules"] = GameManager.rules
+	data["world_seed"] = GameManager.world_seed
 	data["skills"] = Skills.export_state()
 	data["util"] = {"pod": GameManager.power_off_day, "wod": GameManager.water_off_day, "taps": GameManager.drained_taps.keys()}
 	if _time_weather != null:
