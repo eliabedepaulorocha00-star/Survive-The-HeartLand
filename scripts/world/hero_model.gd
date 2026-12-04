@@ -36,6 +36,7 @@ var _cur_clip: String = ""
 var aiming: bool = false  # arma no ombro (depois de atirar/mirar); senão, "baixo e pronto"
 var _raise: float = 0.0
 var _aim_w: float = 0.0  # peso da mira com as duas mãos
+var _mel_w: float = 0.0  # peso da guarda com arma branca (duas mãos, arma inclinada à frente)
 var _ov_w: float = 0.0  # peso da pose dos braços (mira / guarda)
 var _ov_clip: String = ""
 var _ov_t: float = 0.0
@@ -171,6 +172,8 @@ func _apply_overlay(sk: Skeleton3D) -> void:
 		_crouch_legs(sk, dip)
 	if _aim_w > 0.01:
 		_aim_arms(sk, _aim_w)
+	if _mel_w > 0.01:
+		_melee_arms(sk, _mel_w)
 	if _swing_p >= 0.0:
 		_swing_arms(sk, _swing_p)
 	_personality(sk)
@@ -339,6 +342,25 @@ func _aim_arms(sk: Skeleton3D, w: float) -> void:
 		sk.set_bone_pose_rotation(bi, (orig[n] as Quaternion).slerp(sk.get_bone_pose_rotation(bi), w))
 
 
+## Guarda com arma branca: segura com as duas mãos à frente da cintura, a arma inclinada para cima e para a frente.
+func _melee_arms(sk: Skeleton3D, w: float) -> void:
+	var names := ["R_Upperarm", "R_Forearm", "L_Upperarm", "L_Forearm", "R_Hand", "L_Hand"]
+	var orig := {}
+	for n in names:
+		orig[n] = sk.get_bone_pose_rotation(sk.find_bone(n))
+	var sr: Vector3 = sk.get_bone_global_pose(sk.find_bone("R_Upperarm")).origin
+	var sl: Vector3 = sk.get_bone_global_pose(sk.find_bone("L_Upperarm")).origin
+	var mid := (sr + sl) * 0.5
+	var sway := sin(_time * 1.6) * 0.008
+	var rt: Vector3 = mid + Vector3(0.19, -0.06 + sway, 0.10)
+	var lt: Vector3 = mid + Vector3(0.13, -0.11 + sway, 0.04)
+	_ik_arm(sk, sk.find_bone("R_Upperarm"), sk.find_bone("R_Forearm"), sk.find_bone("R_Hand"), rt, Vector3(0.0, -1.0, 0.7))
+	_ik_arm(sk, sk.find_bone("L_Upperarm"), sk.find_bone("L_Forearm"), sk.find_bone("L_Hand"), lt, Vector3(0.0, -1.0, -0.7))
+	for n in names:
+		var bi := sk.find_bone(n)
+		sk.set_bone_pose_rotation(bi, (orig[n] as Quaternion).slerp(sk.get_bone_pose_rotation(bi), w))
+
+
 ## Pivô da arma: origem 0,30 m antes da mão (na linha do antebraço), -Y = direção do antebraço.
 func _place_hand(sk: Skeleton3D) -> void:
 	var hi := sk.find_bone("R_Hand")
@@ -408,12 +430,11 @@ func animate(speed: float, delta: float) -> void:
 	var ov_t := 0.0
 	var ov_w := 0.0
 	var aim := 0.0
+	var mel := 0.0
 	if armed == "gun":
 		aim = 1.0
 	elif armed == "melee":
-		ov_clip = "hit_to_body_01"
-		ov_t = 0.0
-		ov_w = 0.85 if speed < 4.5 else 0.5
+		mel = 1.0 if speed < 4.5 else 0.6
 	if _attack_kind != "":
 		_attack_t += delta
 		var p := clampf(_attack_t / _attack_dur, 0.0, 1.0)
@@ -434,6 +455,7 @@ func animate(speed: float, delta: float) -> void:
 		_swing_p = -1.0
 		_kick = lerpf(_kick, 0.0, 1.0 - exp(-10.0 * delta))
 	_aim_w = lerpf(_aim_w, aim, 1.0 - exp(-10.0 * delta))
+	_mel_w = lerpf(_mel_w, mel, 1.0 - exp(-10.0 * delta))
 	_raise = lerpf(_raise, 1.0 if (aiming or _attack_kind == "shoot") else 0.0, 1.0 - exp(-9.0 * delta))
 	_set_overlay(ov_clip, ov_t, ov_w, delta)
 
