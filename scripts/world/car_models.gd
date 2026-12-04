@@ -89,7 +89,7 @@ static func _opaque_mat() -> StandardMaterial3D:
 static func _glass_mat() -> StandardMaterial3D:
 	if _mat_glass == null:
 		_mat_glass = StandardMaterial3D.new()
-		_mat_glass.albedo_color = Color(0.45, 0.55, 0.6, 0.35)
+		_mat_glass.albedo_color = Color(0.22, 0.28, 0.32, 0.62)
 		_mat_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 		_mat_glass.roughness = 0.1
 		_mat_glass.metallic_specular = 0.8
