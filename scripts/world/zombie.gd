@@ -78,6 +78,7 @@ func _physics_process(delta: float) -> void:
 		_groan_t = randf_range(5.0, 14.0)
 		if _player != null and global_position.distance_to(_player.global_position) < 40.0:
 			AudioManager.play_at("groan", global_position + Vector3(0, 1.5, 0), -2.0, 0.85)
+			_model.moan()
 	if _player == null or not is_instance_valid(_player):
 		_player = get_tree().get_first_node_in_group("player")
 
@@ -179,6 +180,7 @@ func _physics_process(delta: float) -> void:
 	if not far:
 		_sway += delta * (3.0 if state == State.CHASE else 1.6)
 		_model.rotation.z = sin(_sway) * (0.06 if state != State.CRAWL and state != State.DOWN else 0.0)
+		_model.alert = 1.0 if (state == State.CHASE or state == State.ATTACK or state == State.INVESTIGATE) else 0.0
 		_model.animate(Vector2(velocity.x, velocity.z).length(), delta)
 
 
@@ -409,6 +411,7 @@ func _die() -> void:
 	collision_mask = 0
 	velocity = Vector3.ZERO
 	_model.rotation.z = 0.0
+	_model.death_fwd = randf() < 0.5
 	_model.pose = "down"
 	var tw := create_tween()
 	tw.tween_interval(10.0)

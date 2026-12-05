@@ -70,3 +70,10 @@ Tela `lobby_menu.gd`: presets (Fácil/Normal/Difícil/Pesadelo) + regras: popula
 - Ambiente: pássaros de dia, grilos + coruja + cachorro distante à noite (somem na chuva e dentro de casa).
 - Gerador e fogueira têm som em loop posicional.
 - Ainda sintético e não ouvido por mim: ajustar volumes conforme o feedback no celular.
+
+## Animação de zumbi v2 (por código)
+- Cada zumbi tem variações próprias: perna que manca (lado varia), braço murcho em 1/3, alcance e inclinação diferentes.
+- Passada com arrancos, tremida seca de cabeça, balanço parado, gemido com cabeça para trás.
+- Braços caídos quando distraído e esticados quando percebe o jogador (`alert`).
+- Morte de costas ou de cara no chão.
+- Falta: animações reais (Mixamo) para andar/correr/atacar do jogador e zumbis.

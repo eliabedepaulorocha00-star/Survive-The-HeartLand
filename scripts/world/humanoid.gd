@@ -7,6 +7,10 @@ static var _mats: Dictionary = {}
 static var _meshes: Dictionary = {}
 
 var zombie: bool = false
+var alert: float = 0.0  # zumbi: 0 = distraído (braços caídos), 1 = viu a presa (braços esticados)
+var death_fwd: bool = false  # zumbi caído: de cara no chão em vez de costas
+var _alert_s: float = 0.0
+var _moan: float = 0.0
 var _legs: Array = []  # [{hip, knee}, ...]
 var _arms: Array = []  # [{shoulder, elbow}, ...]
 var _head: Node3D
@@ -184,6 +188,11 @@ func play_attack(kind: String, dur: float) -> void:
 
 
 ## Reação a um golpe recebido.
+## Gemido: cabeça para trás, braços sobem um pouco.
+func moan() -> void:
+	_moan = 1.0
+
+
 func flinch() -> void:
 	_flinch = 1.0
 	_flinch_dir = -1.0 if randf() < 0.5 else 1.0
@@ -275,7 +284,16 @@ func animate(speed: float, delta: float) -> void:
 	if _local_vel.z > 0.4 and absf(_local_vel.z) > absf(_local_vel.x):
 		dir = -1.0  # andando de costas
 	var stride := lerpf(1.55, 2.5, run) * lerpf(1.0, 0.75, crouch)
-	_phase += dir * TAU * _spd / stride * delta
+	var zv1 := fposmod(_seed * 5.3, 1.0)  # variações fixas por zumbi
+	var zv2 := fposmod(_seed * 3.7, 1.0)
+	var zv3 := fposmod(_seed * 7.1, 1.0)
+	var lurch := 1.0
+	if zombie:
+		# arrancos: acelera e quase para a cada passo
+		lurch = 1.0 + (0.35 + 0.35 * zv3) * sin(_phase * 2.0 + _seed)
+		_alert_s = lerpf(_alert_s, alert, 1.0 - exp(-4.0 * delta))
+		_moan = maxf(0.0, _moan - delta * 0.8)
+	_phase += dir * TAU * _spd / stride * delta * lurch
 	var strafe := clampf(_local_vel.x / maxf(_spd, 0.5), -1.0, 1.0) if absf(_local_vel.x) > absf(_local_vel.z) else 0.0
 	var sy := sin(_phase)
 	var cy := cos(_phase)
@@ -295,10 +313,11 @@ func animate(speed: float, delta: float) -> void:
 		var hip_z: float = 0.0
 		if zombie:
 			# Zumbi: perna esquerda arrasta, passada curta e dura
-			hip_x *= 0.7 if i == 0 else 0.55
-			knee_x *= 0.5
-			if i == 1:
-				hip_x -= 0.1 * move
+			var limp := int(zv1 * 2.0)
+			hip_x *= 0.5 if i == limp else lerpf(0.8, 1.15, _alert_s)
+			knee_x *= 0.3 if i == limp else 0.6
+			if i == limp:
+				hip_x -= 0.12 * move
 		hip_x += 0.9 * crouch
 		knee_x -= 1.8 * crouch
 		hip_z = sd * -0.05 * move + strafe * 0.25 * sd * -hs * move
@@ -357,12 +376,23 @@ func animate(speed: float, delta: float) -> void:
 		lean += 0.04
 	var roll_body := clampf(_turn * 0.035 * clampf(_spd / 3.0, 0.0, 1.5), -0.13, 0.13)
 	if zombie:
-		lean += 0.12
-		head_roll += 0.18 * sin(_phase * 0.5 + _seed) * move + 0.12
+		lean += 0.08 + 0.1 * zv2 + 0.14 * _alert_s * move
+		head_roll += 0.18 * sin(_phase * 0.5 + _seed) * move + 0.12 + 0.1 * (zv1 - 0.5)
 		chest_roll += 0.12 * sin(_phase * 0.5 + _seed)
 		roll_body += 0.05 * sin(_phase * 0.5 + _seed) * move
 		chest_yaw += 0.18 * sin(_phase * 0.5)
 		head_pitch += 0.15 + 0.1 * sin(_phase * 0.25)
+		# tremida seca de cabeça a cada poucos segundos
+		var tw := pow(maxf(0.0, sin(_time * 0.8 + _seed * 3.0)), 14.0)
+		head_yaw += 0.35 * tw * sin(_time * 24.0)
+		head_roll += 0.2 * tw
+		# gemido: cabeça e peito para trás
+		head_pitch -= 0.8 * _moan * sin(clampf(_moan, 0.0, 1.0) * PI)
+		chest_pitch -= 0.2 * _moan
+		# arfando quando está perseguindo
+		chest_pitch += 0.03 * sin(_time * 9.0) * _alert_s
+		# parado: balança de um lado para o outro
+		roll_body += 0.04 * sin(_time * 0.9 + _seed) * idle
 	# Posições de combate
 	var gun_stance := gun * (1.0 - rel * 0.4)
 	chest_yaw += 0.28 * gun_stance + 0.12 * melee
@@ -426,9 +456,14 @@ func animate(speed: float, delta: float) -> void:
 		el += 0.04 * sin(_time * 1.7 + _seed + float(i)) * idle  # respiração
 		sh += 0.03 * sin(_time * 1.7 + _seed + float(i)) * idle
 		if zombie:
-			sh = 1.35 + sin(_phase * 0.5 + _seed + float(i) * 1.7) * 0.12
-			el = 0.15 + 0.1 * sin(_time * 1.3 + float(i))
-			sz = sd * (0.10 + 0.08 * sin(_time * 0.9 + float(i) * 2.0))
+			var reach := lerpf(1.1, 1.6, zv2)
+			if int(zv3 * 3.0) == 0 and i == 0:
+				reach = 0.5  # um em cada três tem um braço murcho
+			var hang := 0.25 + swing * 0.5 + 0.08 * sin(_time * 1.1 + float(i) * 2.0)
+			var up_k := _alert_s if i != 0 or reach > 0.6 else _alert_s * 0.3
+			sh = lerpf(hang, reach + sin(_phase * 0.5 + _seed + float(i) * 1.7) * 0.12 + 0.25 * _moan, up_k)
+			el = lerpf(0.35 + 0.15 * move, 0.15, up_k) + 0.1 * sin(_time * 1.3 + float(i))
+			sz = sd * (0.10 + 0.08 * sin(_time * 0.9 + float(i) * 2.0) + 0.12 * (1.0 - up_k))
 			if _attack_kind == "lunge":
 				sh = lerpf(sh, 2.25, sin(at * PI) * aw)
 				el = lerpf(el, 0.1, sin(at * PI) * aw)
@@ -550,7 +585,7 @@ func animate(speed: float, delta: float) -> void:
 	# Corpo todo: inclinação, altura (agachar, quique da passada) e deitado
 	var bob := (0.012 + 0.022 * run) * cos(2.0 * _phase) * move * up
 	var breathe_y := 0.004 * sin(_time * 1.7 + _seed) * idle
-	rotation.x = _sm("rx", -lean + (-1.35 * prone) + (1.45 * down), 12.0, delta)
+	rotation.x = _sm("rx", -lean + (-1.35 * prone) + ((-1.45 if death_fwd else 1.45) * down), 12.0, delta)
 	rotation.z = _sm("rz", roll_body, 8.0, delta)
 	position.y = _sm("py_root", -0.32 * crouch + 0.18 * prone + 0.12 * down + bob + breathe_y - 0.03 * _flinch - 0.03 * _gun_kick, 30.0, delta)
 	_apply_extra()
