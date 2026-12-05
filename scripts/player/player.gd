@@ -762,11 +762,14 @@ func use_item(uid: int) -> void:
 	if str(data["cat"]) == "food":
 		verb = "Comeu"
 		AudioManager.play("eat", -4.0)
+		_humanoid.play_attack("eat", 1.3)
 	elif str(data["cat"]) == "drink":
 		verb = "Bebeu"
 		AudioManager.play("drink", -4.0)
+		_humanoid.play_attack("drink", 1.3)
 	elif heal > 0.0 or treated:
 		AudioManager.play("bandage", -4.0)
+		_humanoid.play_attack("heal", 1.4)
 	GameManager.notify("%s: %s" % [verb, nm])
 	if harm > 0.0:
 		_vital_damage(harm)

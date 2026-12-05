@@ -77,3 +77,8 @@ Tela `lobby_menu.gd`: presets (Fácil/Normal/Difícil/Pesadelo) + regras: popula
 - Braços caídos quando distraído e esticados quando percebe o jogador (`alert`).
 - Morte de costas ou de cara no chão.
 - Falta: animações reais (Mixamo) para andar/correr/atacar do jogador e zumbis.
+
+## Cozinhar e animação do jogador v2
+- Fogueira acesa a menos de 3,5 m habilita receitas sem panela/isqueiro (batata, milho, maçã, feijão e sopa enlatados aquecidos).
+- Jogador: comer/beber levam a mão à boca (beber inclina a cabeça), curativo no antebraço, recarga com mão esquerda indo ao cinto, coice nas mãos ao atirar, golpe corpo a corpo alterna entre de cima e lateral.
+- Falta: animações reais (Mixamo) para andar/correr/atacar; mãos com dedos.

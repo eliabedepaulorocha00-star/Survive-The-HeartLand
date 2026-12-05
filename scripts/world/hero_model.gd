@@ -46,6 +46,10 @@ var _dead_started: bool = false
 var _crouch_k: float = 0.0
 var _mod: SkeletonModifier3D
 var _swing_p: float = -1.0
+var _swing_var: int = 0  # 0 = golpe de cima, 1 = golpe lateral (alterna a cada ataque)
+var _use_p: float = -1.0  # comer / beber / curativo: 0..1 durante a ação
+var _use_kind: String = ""
+var _rel_w: float = 0.0
 var _land_k: float = 0.0
 var _was_air: bool = false
 const ARM_BONES := ["L_Clavicle", "L_Upperarm", "L_Forearm", "L_Hand", "R_Clavicle", "R_Upperarm", "R_Forearm", "R_Hand"]
@@ -150,6 +154,12 @@ func show_pose(clip: String, t: float) -> void:
 	player_anim.pause()
 
 
+func play_attack(kind: String, dur: float) -> void:
+	super(kind, dur)
+	if kind == "swing":
+		_swing_var = (_swing_var + 1) % 2
+
+
 func _set_overlay(clip: String, t: float, w: float, delta: float) -> void:
 	_ov_clip = clip
 	_ov_t = t
@@ -176,6 +186,8 @@ func _apply_overlay(sk: Skeleton3D) -> void:
 		_melee_arms(sk, _mel_w)
 	if _swing_p >= 0.0:
 		_swing_arms(sk, _swing_p)
+	if _use_p >= 0.0:
+		_use_arms(sk, _use_p)
 	_personality(sk)
 	_place_hand(sk)
 
@@ -295,6 +307,14 @@ func _swing_arms(sk: Skeleton3D, p: float) -> void:
 		[0.66, Vector3(0.34, -0.32, -0.22)],
 		[1.0, Vector3(0.28, -0.12, 0.12)],
 	]
+	if _swing_var == 1:  # varrida lateral, da direita para a esquerda
+		keys = [
+			[0.0, Vector3(0.28, -0.12, 0.12)],
+			[0.30, Vector3(0.06, -0.02, 0.38)],
+			[0.48, Vector3(0.38, -0.05, 0.02)],
+			[0.66, Vector3(0.30, -0.06, -0.36)],
+			[1.0, Vector3(0.28, -0.12, 0.12)],
+		]
 	var pos: Vector3 = keys[0][1]
 	for i in range(keys.size() - 1):
 		var t0: float = keys[i][0]
@@ -321,6 +341,28 @@ func _swing_arms(sk: Skeleton3D, p: float) -> void:
 	_twist(sk, "Spine02", Vector3(0, 1, 0), tw * 0.4)
 
 
+## Comer / beber / curativo: a mão direita leva o item à boca (ou ao antebraço, no curativo).
+func _use_arms(sk: Skeleton3D, p: float) -> void:
+	var env := _smooth(0.0, 0.25, p) * (1.0 - _smooth(0.8, 1.0, p))
+	var hd: Vector3 = sk.get_bone_global_pose(sk.find_bone("Head")).origin
+	var sr: Vector3 = sk.get_bone_global_pose(sk.find_bone("R_Upperarm")).origin
+	var sl: Vector3 = sk.get_bone_global_pose(sk.find_bone("L_Upperarm")).origin
+	var mid := (sr + sl) * 0.5
+	var rest := mid + Vector3(0.17, -0.18, 0.12)
+	var tgt := rest
+	var pole := Vector3(0.0, -1.0, 0.9)
+	match _use_kind:
+		"eat":
+			var bite := 0.012 * sin(p * TAU * 4.0)
+			tgt = rest.lerp(hd + Vector3(0.09, -0.07 + bite, 0.03), env)
+		"drink":
+			tgt = rest.lerp(hd + Vector3(0.08, -0.05, 0.03), env)
+			_twist(sk, "Head", Vector3(0, 0, 1), 0.35 * env)  # cabeça para trás
+		_:
+			tgt = rest.lerp(mid + Vector3(0.20, -0.11 + 0.015 * sin(p * TAU * 5.0), -0.08), env)
+	_ik_arm(sk, sk.find_bone("R_Upperarm"), sk.find_bone("R_Forearm"), sk.find_bone("R_Hand"), tgt, pole)
+
+
 func _aim_arms(sk: Skeleton3D, w: float) -> void:
 	var names := ["R_Upperarm", "R_Forearm", "L_Upperarm", "L_Forearm", "R_Hand", "L_Hand"]
 	var orig := {}
@@ -337,6 +379,19 @@ func _aim_arms(sk: Skeleton3D, w: float) -> void:
 	var l_hi := Vector3(0.29, 0.0, -0.01)
 	var rt: Vector3 = mid + r_low.lerp(r_hi, _raise)
 	var lt: Vector3 = mid + l_low.lerp(l_hi, _raise)
+	# coice: as mãos recuam e sobem um pouco
+	var rec := clampf(_kick / 0.12, 0.0, 1.0) if _attack_kind == "shoot" else 0.0
+	rt += Vector3(-0.035, 0.02, 0.0) * rec
+	lt += Vector3(-0.03, 0.015, 0.0) * rec
+	# recarga: mão esquerda vai ao cinto e volta com o carregador; arma desce um pouco
+	_rel_w = lerpf(_rel_w, 1.0 if reloading else 0.0, 0.25)
+	if _rel_w > 0.01:
+		var u := reload_progress
+		var out_h: float = _smooth(0.0, 0.22, u) * (1.0 - _smooth(0.45, 0.6, u))
+		var ins: float = _smooth(0.55, 0.72, u) * (1.0 - _smooth(0.85, 0.98, u))
+		lt = lt.lerp(mid + Vector3(0.0, -0.33, -0.09), out_h * _rel_w)
+		lt = lt.lerp(mid + Vector3(0.22, -0.11, -0.02), ins * _rel_w)
+		rt += Vector3(0.0, -0.035, 0.0) * _rel_w
 	_ik_arm(sk, sk.find_bone("R_Upperarm"), sk.find_bone("R_Forearm"), sk.find_bone("R_Hand"), rt, Vector3(0.0, -1.0, 0.8))
 	_ik_arm(sk, sk.find_bone("L_Upperarm"), sk.find_bone("L_Forearm"), sk.find_bone("L_Hand"), lt, Vector3(0.0, -1.0, -0.8))
 	for n in names:
@@ -454,11 +509,16 @@ func animate(speed: float, delta: float) -> void:
 			_kick = sin(p * PI) * 0.35
 		elif _attack_kind == "shoot":
 			_kick = (1.0 - p) * 0.12
+		elif _attack_kind == "eat" or _attack_kind == "drink" or _attack_kind == "heal":
+			_use_kind = _attack_kind
+			_use_p = p
 		if p >= 1.0:
 			_attack_kind = ""
 			_swing_p = -1.0
+			_use_p = -1.0
 	else:
 		_swing_p = -1.0
+		_use_p = -1.0
 		_kick = lerpf(_kick, 0.0, 1.0 - exp(-10.0 * delta))
 	_aim_w = lerpf(_aim_w, aim, 1.0 - exp(-10.0 * delta))
 	_mel_w = lerpf(_mel_w, mel, 1.0 - exp(-10.0 * delta))
