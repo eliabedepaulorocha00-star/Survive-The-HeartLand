@@ -180,11 +180,16 @@ const RECIPES := [
 	{"id": "bandage", "inputs": [["rag", 2]], "tools": [], "outputs": [["bandage", 1]]},
 	{"id": "splint", "inputs": [["plank", 1], ["rag", 2]], "tools": [], "outputs": [["splint", 1]]},
 	{"id": "nail_plank", "inputs": [["plank", 1], ["nails", 1]], "tools": ["hammer"], "outputs": [["nail_plank", 1]]},
-	{"id": "boil_water", "inputs": [["dirty_water", 1]], "tools": ["pot", "lighter|matches"], "outputs": [["water_bottle", 1]]},
-	{"id": "cook_potato", "inputs": [["potato", 1]], "tools": ["pot", "lighter|matches"], "outputs": [["cooked_potato", 1]]},
-	{"id": "cook_egg", "inputs": [["egg", 1]], "tools": ["pot", "lighter|matches"], "outputs": [["boiled_egg", 1]]},
-	{"id": "cook_corn", "inputs": [["corn_cob", 1]], "tools": ["pot", "lighter|matches"], "outputs": [["cooked_corn", 1]]},
-	{"id": "cook_pasta", "inputs": [["pasta", 1], ["water_bottle", 1]], "tools": ["pot", "lighter|matches"], "outputs": [["cooked_pasta", 1], ["bottle_empty", 1]]},
+	{"id": "boil_water", "inputs": [["dirty_water", 1]], "tools": ["pot", "lighter|matches|fire"], "outputs": [["water_bottle", 1]]},
+	{"id": "cook_potato", "inputs": [["potato", 1]], "tools": ["pot", "lighter|matches|fire"], "outputs": [["cooked_potato", 1]]},
+	{"id": "cook_egg", "inputs": [["egg", 1]], "tools": ["pot", "lighter|matches|fire"], "outputs": [["boiled_egg", 1]]},
+	{"id": "cook_corn", "inputs": [["corn_cob", 1]], "tools": ["pot", "lighter|matches|fire"], "outputs": [["cooked_corn", 1]]},
+	{"id": "roast_potato", "inputs": [["potato", 1]], "tools": ["fire"], "outputs": [["cooked_potato", 1]]},
+	{"id": "roast_corn", "inputs": [["corn_cob", 1]], "tools": ["fire"], "outputs": [["cooked_corn", 1]]},
+	{"id": "heat_beans", "inputs": [["canned_beans", 1]], "tools": ["fire"], "outputs": [["hot_beans", 1], ["can_empty", 1]]},
+	{"id": "heat_soup", "inputs": [["canned_soup", 1]], "tools": ["fire"], "outputs": [["hot_soup", 1], ["can_empty", 1]]},
+	{"id": "roast_apple", "inputs": [["apple", 1]], "tools": ["fire"], "outputs": [["baked_apple", 1]]},
+	{"id": "cook_pasta", "inputs": [["pasta", 1], ["water_bottle", 1]], "tools": ["pot", "lighter|matches|fire"], "outputs": [["cooked_pasta", 1], ["bottle_empty", 1]]},
 ]
 
 var items: Dictionary = {}
@@ -213,6 +218,8 @@ func has_item(id: String) -> bool:
 
 
 func name_of(id: String) -> String:
+	if id == "fire":
+		return "fogueira acesa por perto"
 	var d := get_item(id)
 	return str(d["name"]) if not d.is_empty() else id
 
@@ -475,6 +482,9 @@ func _build_cooked() -> void:
 	_food("boiled_egg", "Ovo cozido", 0.06, 14.0)
 	_food("cooked_corn", "Milho cozido", 0.25, 20.0)
 	_food("cooked_pasta", "Macarrão cozido", 0.50, 38.0)
+	_food("hot_beans", "Feijão quente", 0.30, 34.0, {"desc": "Esquentado na fogueira. Muito melhor."})
+	_food("hot_soup", "Sopa quente", 0.30, 28.0, {"water": 10.0})
+	_food("baked_apple", "Maçã assada", 0.15, 16.0)
 
 
 func _build_drinks() -> void:

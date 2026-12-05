@@ -799,11 +799,22 @@ func can_craft(r: Dictionary) -> bool:
 	for t in r["tools"]:
 		var ok := false
 		for alt in str(t).split("|"):
-			if inventory.has_item(alt):
+			if alt == "fire":
+				if near_fire():
+					ok = true
+			elif inventory.has_item(alt):
 				ok = true
 		if not ok:
 			return false
 	return true
+
+
+## Há uma fogueira acesa a até 3,5 m?
+func near_fire() -> bool:
+	for f in get_tree().get_nodes_in_group("fires"):
+		if f.has_method("lit") and f.lit() and f.global_position.distance_to(global_position) < 3.5:
+			return true
+	return false
 
 
 func craft(recipe_id: String) -> void:
@@ -820,6 +831,7 @@ func craft(recipe_id: String) -> void:
 				inventory.consume_one(str(i[0]))
 		for o in r["outputs"]:
 			_give_or_drop(str(o[0]), int(o[1]))
+		AudioManager.play("hammer" if "hammer" in str(r["tools"]) else "rustle", -6.0)
 		GameManager.notify("Criou: %s" % ItemDB.recipe_title(r))
 		return
 
