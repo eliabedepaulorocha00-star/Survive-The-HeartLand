@@ -28,6 +28,9 @@ const HumanoidScript = preload("res://scripts/world/zombie_model.gd")
 var health: float = 100.0
 var state: int = State.IDLE
 var crawler: bool = false  # perdeu as pernas: rasteja
+var variant: int = -1  # 0 comum, 1 corredor (rápido e frágil), 2 brutamontes (lento, forte, resistente)
+var _sp: float = 1.0  # multiplicador de velocidade
+var _dmg: float = 1.0  # multiplicador de dano
 
 var _player
 var _last_state: int = -1
@@ -57,7 +60,21 @@ func _ready() -> void:
 	_cs.position.y = 0.9
 	add_child(_cs)
 
+	if variant < 0:
+		var r := randf()
+		variant = 1 if r < 0.16 else (2 if r < 0.25 else 0)
 	_build_visual()
+	match variant:
+		1:
+			_sp = 1.5
+			health = 60.0
+			_model.scale = Vector3(0.92, 1.0, 0.92)
+		2:
+			_sp = 0.8
+			_dmg = 1.7
+			health = 230.0
+			_model.scale = Vector3.ONE * 1.22
+			_capsule.radius = 0.45
 	_timer = randf_range(0.5, 3.0)
 	_sway = randf() * TAU
 	rotation.y = randf() * TAU
@@ -127,7 +144,7 @@ func _physics_process(delta: float) -> void:
 				state = State.IDLE  # chegou e não achou nada: olha em volta
 				_timer = randf_range(2.0, 5.0)
 			else:
-				_move(to_spot.normalized() * INVESTIGATE_SPEED, delta, far)
+				_move(to_spot.normalized() * INVESTIGATE_SPEED * _sp, delta, far)
 				_face(to_spot, delta)
 		State.CHASE:
 			if _player == null or _player.dead:
@@ -136,7 +153,7 @@ func _physics_process(delta: float) -> void:
 				var dir := to_player.normalized()
 				_face(dir, delta)
 				if dist > ATTACK_RANGE * 0.8:
-					_move(dir * CHASE_SPEED, delta, far)
+					_move(dir * CHASE_SPEED * _sp, delta, far)
 					_break_structures(delta)
 				else:
 					_move(Vector3.ZERO, delta, far)
@@ -150,7 +167,7 @@ func _physics_process(delta: float) -> void:
 				_attack_t = -1.0
 				_attack_cd = ATTACK_COOLDOWN
 				if _player != null and not _player.dead and dist <= ATTACK_RANGE * 1.25:
-					_player.zombie_hit(ATTACK_DAMAGE)
+					_player.zombie_hit(ATTACK_DAMAGE * _dmg)
 				state = State.CHASE
 		State.DOWN:
 			_move(Vector3.ZERO, delta, far)
@@ -168,7 +185,7 @@ func _physics_process(delta: float) -> void:
 					if _attack_cd <= 0.0:
 						_attack_cd = ATTACK_COOLDOWN
 						_model.play_attack("lunge", 0.5)
-						_player.zombie_hit(ATTACK_DAMAGE * 0.7)
+						_player.zombie_hit(ATTACK_DAMAGE * 0.7 * _dmg)
 			else:
 				_move(_dir * CRAWL_SPEED * 0.5, delta, far)
 				_timer -= delta

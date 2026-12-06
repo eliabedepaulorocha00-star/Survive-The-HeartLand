@@ -82,3 +82,6 @@ Tela `lobby_menu.gd`: presets (Fácil/Normal/Difícil/Pesadelo) + regras: popula
 - Fogueira acesa a menos de 3,5 m habilita receitas sem panela/isqueiro (batata, milho, maçã, feijão e sopa enlatados aquecidos).
 - Jogador: comer/beber levam a mão à boca (beber inclina a cabeça), curativo no antebraço, recarga com mão esquerda indo ao cinto, coice nas mãos ao atirar, golpe corpo a corpo alterna entre de cima e lateral.
 - Falta: animações reais (Mixamo) para andar/correr/atacar; mãos com dedos.
+
+## Tipos de zumbi
+- Comum (75%), Corredor (16%: 1,5x velocidade, 60 de vida) e Brutamontes (9%: 0,8x velocidade, 1,7x dano, 230 de vida, maior).
