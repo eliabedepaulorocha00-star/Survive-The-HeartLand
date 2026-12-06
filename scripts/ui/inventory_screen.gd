@@ -204,6 +204,8 @@ func _refresh() -> void:
 			txt += "  x%d" % int(e["n"])
 		if uid == inv.equipped_uid:
 			txt += "  (equipado)"
+		if bool(e.get("worn", false)):
+			txt += "  (vestido)"
 		var wtxt := ItemDB.fmt_weight(ItemDB.weight_of(id) * int(e["n"]))
 		_add_row(_bag_list, id, txt, wtxt, _sel_source == "bag" and _sel_key == uid, "bag", uid)
 
@@ -377,6 +379,9 @@ func _refresh_detail() -> void:
 		if ItemDB.is_weapon(id):
 			var equipped: bool = player.inventory.equipped_uid == uid
 			_add_action(_detail, "DESEQUIPAR" if equipped else "EQUIPAR", func(): player.equip_item(uid))
+		elif data.has("wear"):
+			var worn_now: bool = bool(e.get("worn", false))
+			_add_action(_detail, "TIRAR" if worn_now else "VESTIR", func(): player.toggle_wear(uid))
 		elif data.has("food") or data.has("water") or data.has("heal") or data.has("stop_bleed") or data.has("disinfect") or data.has("painkill") or data.has("antibiotic") or data.has("splint") or data.has("suture"):
 			var verb := "USAR"
 			if data["cat"] == "food":

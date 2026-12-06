@@ -507,6 +507,7 @@ func _update_temperature(delta: float, day_s: float) -> void:
 	if sheltered:
 		t = lerpf(amb, 17.0 + 0.25 * (amb - 17.0), 0.8 * maxf(GameManager.indoor_k, 0.6))
 	t -= wetness * 8.0
+	t += insulation() * (1.0 if t < 16.0 else 0.5)
 	if sprinting:
 		t += 4.0
 	elif crouching or not is_on_floor():
@@ -558,6 +559,43 @@ func _update_temperature(delta: float, day_s: float) -> void:
 		_vital_damage(0.10 * delta)
 
 
+## Vestir / tirar uma peça de roupa (um item por espaço: torso, capa, cabeça, mãos, pés).
+func toggle_wear(uid: int) -> void:
+	var e: Dictionary = inventory.find_uid(uid)
+	if e.is_empty():
+		return
+	var data := ItemDB.get_item(str(e["id"]))
+	if not data.has("wear"):
+		return
+	if bool(e.get("worn", false)):
+		e["worn"] = false
+		GameManager.notify("Tirou: %s" % ItemDB.name_of(str(e["id"])))
+	else:
+		for o in inventory.entries:
+			if bool(o.get("worn", false)) and str(ItemDB.get_item(str(o["id"])).get("wear", "")) == str(data["wear"]):
+				o["worn"] = false
+		e["worn"] = true
+		GameManager.notify("Vestiu: %s (+%d °C)" % [ItemDB.name_of(str(e["id"])), int(data.get("warm", 0))])
+	AudioManager.play("rustle", -6.0)
+	inventory.changed.emit()
+
+
+func insulation() -> float:
+	var s := 0.0
+	for e in inventory.entries:
+		if bool(e.get("worn", false)):
+			s += float(ItemDB.get_item(str(e["id"])).get("warm", 0.0))
+	return s
+
+
+func rain_proof() -> float:
+	var r := 0.0
+	for e in inventory.entries:
+		if bool(e.get("worn", false)):
+			r = maxf(r, float(ItemDB.get_item(str(e["id"])).get("rain", 0.0)))
+	return r
+
+
 func _need_level(value: float) -> int:
 	if value <= 0.0:
 		return 3
@@ -577,7 +615,7 @@ func _update_exposure(delta: float) -> void:
 		var query := PhysicsRayQueryParameters3D.create(from, from + Vector3(0.0, 12.0, 0.0), 1 | 8)
 		sheltered = not get_world_3d().direct_space_state.intersect_ray(query).is_empty()
 	if GameManager.rain_amount > 0.1 and not sheltered:
-		wetness += 0.012 * GameManager.rain_amount * delta
+		wetness += 0.012 * GameManager.rain_amount * (1.0 - rain_proof()) * delta
 	elif sheltered:
 		wetness -= 0.010 * delta
 	else:

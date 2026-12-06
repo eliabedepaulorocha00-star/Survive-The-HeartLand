@@ -23,6 +23,7 @@ const CAT_NAMES := {
 	"tool": "Ferramenta",
 	"material": "Material",
 	"cloth": "Tecido",
+	"wear": "Roupa",
 	"book": "Livro",
 }
 
@@ -36,6 +37,7 @@ const CAT_COLORS := {
 	"tool": Color(0.88, 0.55, 0.15),
 	"material": Color(0.50, 0.45, 0.38),
 	"cloth": Color(0.55, 0.62, 0.50),
+	"wear": Color(0.45, 0.58, 0.72),
 	"book": Color(0.60, 0.45, 0.30),
 }
 
@@ -76,6 +78,7 @@ const LOOT := {
 			["radio", 3, 1, 1], ["map", 3, 1, 1], ["golf_club", 2, 1, 1],
 			["bat", 3, 1, 1], ["revolver", 1, 1, 1], ["ammo_38", 2, 6, 12],
 			["chocolate", 3, 1, 1], ["water_bottle", 3, 1, 1], ["sleeping_bag", 1, 1, 1],
+			["hoodie", 4, 1, 1], ["jacket", 3, 1, 1], ["coat", 1, 1, 1], ["beanie", 3, 1, 1], ["gloves", 2, 1, 1],
 		],
 	},
 	"bathroom": {
@@ -99,7 +102,7 @@ const LOOT := {
 			["flashlight", 4, 1, 1], ["plank", 3, 1, 1], ["sledgehammer", 1, 1, 1],
 			["shovel", 2, 1, 1], ["scrap", 5, 1, 2], ["axe", 2, 1, 1],
 			["lighter", 3, 1, 1], ["pitchfork", 1, 1, 1], ["radio", 1, 1, 1],
-			["water_bottle", 2, 1, 1],
+			["water_bottle", 2, 1, 1], ["raincoat", 3, 1, 1], ["boots", 3, 1, 1], ["gloves", 2, 1, 1],
 		],
 	},
 	"vehicle": {
@@ -148,6 +151,7 @@ const LOOT := {
 			["hunting_rifle", 1, 1, 1], ["enfield", 1, 1, 1], ["m42", 1, 1, 1], ["stevens_620", 1, 1, 1], ["remington_11", 1, 1, 1], ["ammo_3006", 2, 3, 8], ["shotgun", 1, 1, 1],
 			["ammo_12ga", 3, 3, 8], ["rifle_22", 2, 1, 1], ["ammo_22", 4, 6, 15],
 			["bourbon", 3, 1, 1], ["water_bottle", 4, 1, 1], ["jeans", 3, 1, 1],
+			["boots", 3, 1, 1], ["jacket", 2, 1, 1], ["raincoat", 2, 1, 1],
 			["tshirt", 3, 1, 1], ["sweet_tea", 3, 1, 1], ["machete", 2, 1, 1],
 			["hammer", 3, 1, 1],
 		],
@@ -235,7 +239,7 @@ func max_durability_of(id: String) -> float:
 
 
 func is_stackable(id: String) -> bool:
-	return max_durability_of(id) <= 0.0
+	return max_durability_of(id) <= 0.0 and not get_item(id).has("wear")
 
 
 func is_weapon(id: String) -> bool:
@@ -293,6 +297,10 @@ func describe(id: String) -> String:
 		lines.append("Dano: %d  |  Alcance: %.1f m  |  Arco: %d°" % [int(d["dmg"]), float(d.get("range", 2.0)), int(d.get("arc", 90))])
 		if d.has("knock"):
 			lines.append("Derruba: %d%%  |  Velocidade: %.2f s/golpe" % [int(float(d["knock"]) * 100.0), float(d.get("cd", 0.5))])
+	if d.has("warm"):
+		lines.append("Isolamento: +%d °C contra o frio" % int(d["warm"]))
+	if d.has("rain"):
+		lines.append("Impermeável: molha %d%% menos" % int(float(d["rain"]) * 100.0))
 	if d.has("dismantle"):
 		var parts: Array[String] = []
 		for p in d["dismantle"]:
@@ -394,6 +402,13 @@ func _gun(id: String, nm: String, w: float, ammo_id: String, mag: int, dmg: floa
 	}
 	d.merge(extra, true)
 	_add(id, nm, "firearm", w, d)
+
+
+## Roupa vestível: `slot` (torso, outer, head, hands, feet), `warm` = °C de isolamento.
+func _wear(id: String, nm: String, slot: String, w: float, warm: float, extra: Dictionary = {}) -> void:
+	var d := {"wear": slot, "warm": warm}
+	d.merge(extra, true)
+	_add(id, nm, "wear", w, d)
 
 
 func _food(id: String, nm: String, w: float, food: float, extra: Dictionary = {}) -> void:
@@ -537,6 +552,13 @@ func _build_materials() -> void:
 	_add("book_stealth", "Livro: Furtividade", "book", 0.5, {"skill": "stealth", "desc": "Ler dobra o XP de Furtividade."})
 	_add("book_firstaid", "Livro: Primeiros Socorros", "book", 0.5, {"skill": "firstaid", "desc": "Ler dobra o XP de Primeiros socorros."})
 	_add("book_mechanics", "Livro: Mecânica", "book", 0.5, {"skill": "mechanics", "desc": "Ler dobra o XP de Mecânica."})
+	_wear("hoodie", "Moletom", "torso", 0.7, 4.0, {"desc": "Esquenta um pouco, sem pesar."})
+	_wear("jacket", "Jaqueta", "torso", 0.9, 6.0)
+	_wear("coat", "Casaco de inverno", "torso", 1.5, 10.0, {"desc": "Pesado, mas aguenta uma madrugada gelada."})
+	_wear("raincoat", "Capa de chuva", "outer", 0.5, 2.0, {"rain": 0.75, "desc": "Quase não molha com ela."})
+	_wear("beanie", "Gorro", "head", 0.1, 2.5)
+	_wear("gloves", "Luvas", "hands", 0.15, 2.0)
+	_wear("boots", "Botas de trabalho", "feet", 1.1, 2.0)
 	_add("rag", "Trapo", "material", 0.05, {"desc": "Vira bandagem (crafting, parte 2)."})
 	_add("circuit", "Placa eletrônica", "material", 0.1)
 	_add("scrap", "Sucata de metal", "material", 0.5)

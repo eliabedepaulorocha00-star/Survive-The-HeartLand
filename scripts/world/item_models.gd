@@ -673,6 +673,28 @@ static func _item(b: Builder, id: String) -> bool:
 		"tshirt": _cloth(b, Vector3(0.20, 0.04, 0.18), Color(0.45, 0.55, 0.65))
 		"curtain": _cloth(b, Vector3(0.20, 0.05, 0.16), Color(0.62, 0.50, 0.30))
 		"jeans": _cloth(b, Vector3(0.22, 0.06, 0.15), Color(0.25, 0.35, 0.55))
+		"hoodie":
+			_cloth(b, Vector3(0.22, 0.07, 0.18), Color(0.30, 0.32, 0.38))
+			b.cyl(0.04, 0.05, 0.03, Vector3(0, 0.085, -0.06), Color(0.26, 0.28, 0.33), Vector3.ZERO, 10)
+		"jacket":
+			_cloth(b, Vector3(0.24, 0.08, 0.20), Color(0.24, 0.34, 0.27))
+			b.box(Vector3(0.014, 0.006, 0.19), Vector3(0, 0.083, 0), Color(0.75, 0.75, 0.78))
+		"coat":
+			_cloth(b, Vector3(0.28, 0.12, 0.22), Color(0.32, 0.23, 0.18))
+			b.box(Vector3(0.10, 0.02, 0.05), Vector3(0, 0.125, -0.07), Color(0.20, 0.15, 0.12))
+		"raincoat":
+			_cloth(b, Vector3(0.24, 0.06, 0.20), Color(0.88, 0.76, 0.16))
+		"beanie":
+			b.cyl(0.05, 0.07, 0.07, Vector3(0, 0.05, 0), Color(0.55, 0.20, 0.18), Vector3.ZERO, 12)
+			b.cyl(0.072, 0.072, 0.03, Vector3(0, 0.015, 0), Color(0.45, 0.16, 0.14), Vector3.ZERO, 12)
+		"gloves":
+			b.box(Vector3(0.07, 0.02, 0.10), Vector3(-0.045, 0.01, 0), Color(0.28, 0.22, 0.16), Vector3(0, 8, 0))
+			b.box(Vector3(0.07, 0.02, 0.10), Vector3(0.045, 0.012, 0.01), Color(0.30, 0.24, 0.17), Vector3(0, -10, 0))
+		"boots":
+			for sx in [-0.05, 0.05]:
+				b.box(Vector3(0.07, 0.05, 0.16), Vector3(sx, 0.025, 0.0), Color(0.30, 0.20, 0.12))
+				b.box(Vector3(0.07, 0.10, 0.07), Vector3(sx, 0.08, -0.045), Color(0.34, 0.23, 0.14))
+				b.box(Vector3(0.072, 0.012, 0.165), Vector3(sx, 0.006, 0.0), Color(0.10, 0.10, 0.10))
 		_:
 			# Munição: caixinha com projéteis
 			if id.begins_with("ammo_"):

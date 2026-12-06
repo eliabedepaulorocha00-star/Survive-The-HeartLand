@@ -91,4 +91,5 @@ Tela `lobby_menu.gd`: presets (Fácil/Normal/Difícil/Pesadelo) + regras: popula
 - Jogador: temperatura sentida considera abrigo/interior, roupa molhada, correr, e fogueira acesa a até 5 m. O corpo esquenta/esfria devagar (`warmth` -1..+1).
 - Frio: tremor do personagem, regeneração de stamina menor, fome maior; abaixo de -0,85 perde vida. Calor: mais sede; acima de 0,9 insolação.
 - Moodles Frio/Congelando/Calor/Insolação/Nervoso/Pânico e temperatura no relógio.
-- Falta: roupas/jaqueta que isolem do frio.
+- Roupas: moletom (+4 °C), jaqueta (+6), casaco (+10), gorro, luvas, botas, capa de chuva (molha 75% menos). Vestir/tirar no inventário (um item por espaço); salvas no save. Aparecem em quartos, garagens, fazendas.
+- Falta: a roupa aparecer no corpo do personagem.
