@@ -31,6 +31,11 @@ var _pause_panel: Control
 var _dead_panel: Control
 var _dead_info: Label
 var _vignette: TextureRect
+var _sleep_overlay: ColorRect
+var _sleep_label: Label
+var _lid_top: ColorRect
+var _lid_bot: ColorRect
+var _lids: float = 0.0
 var _flash: float = 0.0
 var _last_hp: float = -1.0
 var _shown := {}  # fração exibida de cada barra (suaviza)
@@ -52,6 +57,7 @@ func _ready() -> void:
 	_crosshair = ch
 
 	_make_vignette()
+	_make_sleep_layers()
 	_health_fill = _make_bar(24.0, Color(0.75, 0.12, 0.12), "Vida")
 	_stamina_fill = _make_bar(44.0, Color(0.90, 0.78, 0.20), "Fôlego")
 	_hunger_fill = _make_bar(64.0, Color(0.80, 0.52, 0.18), "Fome")
@@ -111,6 +117,7 @@ func _process(_delta: float) -> void:
 		return
 	_wet_label.text = ("Molhado: %d%%" % int(player.wetness * 100.0)) if player.wetness > 0.05 else ""
 	_pulse += _delta
+	_update_sleep_fx(_delta)
 	var hp_frac := clampf(player.health / player.max_health, 0.0, 1.0)
 	_set_bar(_health_fill, hp_frac, Color(0.80, 0.14, 0.14), _delta, hp_frac < 0.25)
 	_set_bar(_stamina_fill, clampf(player.stamina / player.max_stamina, 0.0, 1.0), Color(0.85, 0.35, 0.15) if player.exhausted else Color(0.92, 0.80, 0.22), _delta)
@@ -169,6 +176,12 @@ func _update_moodles() -> void:
 		list.append(["Insolação", 2])
 	elif player.warmth > 0.45:
 		list.append(["Calor", 1])
+	if player.energy <= 0.0:
+		list.append(["Desmaiando", 2])
+	elif player.energy < 12.0:
+		list.append(["Exausto de sono", 2])
+	elif player.energy < 30.0:
+		list.append(["Sonolento", 1])
 	if player.panic > 0.8:
 		list.append(["Pânico", 2])
 	elif player.panic > 0.45:
@@ -267,6 +280,51 @@ func _style_pill_label(l: Label) -> void:
 
 
 ## Vinheta vermelha nas bordas: pisca ao levar dano e pulsa com a vida baixa.
+func _make_sleep_layers() -> void:
+	_lid_top = ColorRect.new()
+	_lid_bot = ColorRect.new()
+	for l in [_lid_top, _lid_bot]:
+		l.color = Color(0, 0, 0, 0.96)
+		l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(l)
+		move_child(l, 1)
+	_sleep_overlay = ColorRect.new()
+	_sleep_overlay.color = Color(0.0, 0.0, 0.02, 1.0)
+	_sleep_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sleep_overlay.modulate.a = 0.0
+	add_child(_sleep_overlay)
+	move_child(_sleep_overlay, 2)
+	_sleep_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_sleep_label = Label.new()
+	_sleep_label.text = "Zzz...\nDormindo (toque em AÇÃO ou mova-se para acordar)"
+	_sleep_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_sleep_label.add_theme_font_size_override("font_size", 22)
+	_sleep_label.add_theme_color_override("font_color", Color(0.75, 0.8, 0.9))
+	_sleep_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sleep_overlay.add_child(_sleep_label)
+	_sleep_label.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_sleep_label.grow_horizontal = Control.GROW_DIRECTION_BOTH
+
+
+## Pálpebras pesadas quando o sono aperta; tela preta enquanto dorme.
+func _update_sleep_fx(delta: float) -> void:
+	var vp := get_viewport().get_visible_rect().size
+	var target_overlay := 1.0 if player.sleeping else 0.0
+	_sleep_overlay.modulate.a = lerpf(_sleep_overlay.modulate.a, target_overlay, 1.0 - exp(-4.0 * delta))
+	_sleep_overlay.visible = _sleep_overlay.modulate.a > 0.01
+	var lid_target := 0.0
+	if player.drowsy > 0.0 and not player.sleeping:
+		# fecha e abre devagar; quanto mais sono, mais fecha
+		lid_target = player.drowsy * (0.10 + 0.18 * (0.5 + 0.5 * sin(_pulse * (0.9 + player.drowsy))))
+	_lids = lerpf(_lids, lid_target, 1.0 - exp(-3.0 * delta))
+	_lid_top.size = Vector2(vp.x, vp.y * 0.5 * _lids)
+	_lid_top.position = Vector2.ZERO
+	_lid_bot.size = Vector2(vp.x, vp.y * 0.5 * _lids)
+	_lid_bot.position = Vector2(0.0, vp.y - _lid_bot.size.y)
+	_lid_top.visible = _lids > 0.005
+	_lid_bot.visible = _lid_top.visible
+
+
 func _make_vignette() -> void:
 	var g := Gradient.new()
 	g.set_color(0, Color(0.6, 0.0, 0.0, 0.0))

@@ -7,6 +7,7 @@ extends RefCounted
 const FaucetScript = preload("res://scripts/world/faucet.gd")
 const DoorScript = preload("res://scripts/world/door.gd")
 const WindowScript = preload("res://scripts/world/window.gd")
+const BedScript = preload("res://scripts/world/bed.gd")
 const GeneratorScript = preload("res://scripts/world/generator.gd")
 const HOUSE_WALLS := [
 	Color(0.78, 0.76, 0.70), Color(0.72, 0.68, 0.58), Color(0.60, 0.68, 0.74),
@@ -398,6 +399,11 @@ func house(xf: Transform3D, w: float = 0.0, d: float = 0.0, wall_override: Color
 	container(xf, "Armário de remédios", "bathroom", Vector3(w * 0.5 - 0.35, 1.95, d * 0.1))
 	furniture(xf, Vector3(2.0, 0.5, 1.0), Vector3(-w * 0.25, 0.0, d * 0.05), Color(0.35, 0.32, 0.40))  # sofá
 	furniture(xf, Vector3(1.9, 0.45, 1.5), Vector3(w * 0.28, 0.0, -d * 0.1), Color(0.55, 0.50, 0.45))  # cama
+	box(xf, Vector3(0.55, 0.12, 0.9), Vector3(w * 0.28 - 0.65, 0.51, -d * 0.1), Color(0.88, 0.88, 0.85), false)  # travesseiro
+	box(xf, Vector3(1.2, 0.06, 1.42), Vector3(w * 0.28 + 0.3, 0.48, -d * 0.1), _pick([Color(0.55, 0.25, 0.22), Color(0.25, 0.35, 0.50), Color(0.30, 0.45, 0.35)]), false)  # cobertor
+	var bed = BedScript.new()
+	chunk.add_child(bed)
+	bed.transform = xf * Transform3D(Basis(), Vector3(w * 0.28, 0.0, -d * 0.1))
 	if rng.randf() < 0.5:
 		lamp(xf, Vector3(0.0, 2.3, 0.0))
 	if rng.randf() < 0.45:

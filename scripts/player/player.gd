@@ -30,6 +30,8 @@ const CROUCH_HEIGHT := 1.2
 
 const SPRINT_COST := 5.5  # stamina por segundo correndo
 const STAMINA_REGEN := 22.0
+const ENERGY_DAYS := 1.5  # dias acordado até a energia zerar
+const SLEEP_MULT := 20.0  # o relógio do jogo corre 20x enquanto dorme
 const REGEN_DELAY := 0.8
 const EXHAUSTED_RECOVER := 25.0
 
@@ -69,6 +71,12 @@ var body  # BodyHealth (scripts/player/body_health.gd)
 var death_cause: String = ""
 var inventory  # Inventory (scripts/player/inventory.gd)
 var ui_locked: bool = false  # true enquanto a mochila está aberta
+var energy: float = 100.0  # 100 = descansado, 0 = desmaiando de sono
+var sleeping: bool = false
+var drowsy: float = 0.0  # 0..1: o quanto o sono pesa (usado pelo HUD)
+var _sleep_quality: float = 1.0
+var _sleep_real_t: float = 0.0
+var _energy_level: int = 0
 var warmth: float = 0.0  # -1 = hipotermia, 0 = confortável, +1 = insolação
 var felt_temp: float = 20.0
 var wetness: float = 0.0  # 0 = seco, 1 = encharcado (a chuva molha, o abrigo seca)
@@ -100,6 +108,7 @@ var _shown_weapon: String = "?"
 
 func _ready() -> void:
 	add_to_group("player")
+	GameManager.sound_emitted.connect(_on_loud_sound)
 	collision_layer = 2
 	collision_mask = 1 | 4
 
@@ -342,6 +351,9 @@ func _physics_process(delta: float) -> void:
 		if driving != null:
 			driving.exit_vehicle()
 		return
+	if sleeping:
+		_sleep_tick(delta)
+		return
 	if driving != null:
 		_attack_cd = maxf(0.0, _attack_cd - delta)
 		var lk := Vector2.ZERO
@@ -471,6 +483,12 @@ func _update_needs(delta: float) -> void:
 	if sprinting:
 		hunger_rate *= 1.4
 		thirst_rate *= 1.8
+	if sleeping:
+		hunger_rate *= 0.5
+		thirst_rate *= 0.5
+	else:
+		energy = maxf(0.0, energy - 100.0 / (day_s * ENERGY_DAYS) * (1.3 if sprinting else 1.0) * delta)
+		_energy_effects()
 	hunger = maxf(0.0, hunger - hunger_rate * delta)
 	thirst = maxf(0.0, thirst - thirst_rate * delta)
 
@@ -497,6 +515,108 @@ func _update_needs(delta: float) -> void:
 		_vital_damage(9999.0)
 	if hunger > 50.0 and thirst > 50.0 and health < max_health and body.bleeding_count() == 0 and not dead:
 		health = minf(max_health, health + 0.25 * CharacterData.mult("regen") * delta)
+
+
+## Sono: avisos, olhos pesados e desmaio quando a energia acaba.
+func _energy_effects() -> void:
+	drowsy = clampf((30.0 - energy) / 30.0, 0.0, 1.0)
+	var lvl := 0
+	if energy <= 0.0:
+		lvl = 3
+	elif energy < 12.0:
+		lvl = 2
+	elif energy < 30.0:
+		lvl = 1
+	if lvl > _energy_level:
+		match lvl:
+			1:
+				GameManager.notify("Você está com sono. Procure uma cama.")
+			2:
+				GameManager.notify("Seus olhos fecham sozinhos... durma logo!")
+			3:
+				GameManager.notify("Você desmaiou de cansaço!")
+				_start_sleep(0.5)
+	_energy_level = lvl
+
+
+## Tenta dormir (cama = 1.0, saco de dormir = 0.6). Não dá com zumbis por perto.
+func try_sleep(quality: float) -> void:
+	if dead or sleeping:
+		return
+	if energy > 85.0:
+		GameManager.notify("Você não está com sono.")
+		return
+	for z in get_tree().get_nodes_in_group("zombies"):
+		if not is_instance_valid(z) or int(z.state) == 7:  # DEAD
+			continue
+		var d: float = z.global_position.distance_to(global_position)
+		if d < 14.0 or (d < 40.0 and (int(z.state) == 3 or int(z.state) == 4)):
+			GameManager.notify("Não dá para dormir com zumbis por perto.")
+			return
+	_start_sleep(quality)
+
+
+func _start_sleep(quality: float) -> void:
+	sleeping = true
+	_sleep_quality = quality
+	_sleep_real_t = 0.0
+	velocity = Vector3.ZERO
+	GameManager.time_mult = SLEEP_MULT
+	GameManager.notify("Você dormiu...")
+
+
+func _wake_up(scared: bool) -> void:
+	if not sleeping:
+		return
+	sleeping = false
+	GameManager.time_mult = 1.0
+	if scared:
+		panic = minf(1.0, panic + 0.5)
+		GameManager.notify("Você acordou de sobressalto!")
+	elif energy >= 99.0:
+		GameManager.notify("Você acordou descansado.")
+	else:
+		GameManager.notify("Você acordou.")
+
+
+func _sleep_tick(delta: float) -> void:
+	_sleep_real_t += delta
+	velocity = Vector3.ZERO
+	var day_s: float = float(GameSettings.day_minutes()) * 60.0
+	var gm := delta * SLEEP_MULT  # tempo de jogo que passou
+	_update_needs(gm)
+	if sheltered:
+		wetness = maxf(0.0, wetness - 0.010 * gm)
+	energy = minf(100.0, energy + gm * 100.0 / (day_s / 3.0) * _sleep_quality)
+	drowsy = 0.0
+	_energy_level = 0 if energy > 30.0 else _energy_level
+	if dead:
+		sleeping = false
+		GameManager.time_mult = 1.0
+		return
+	# acorda?
+	if energy >= 100.0:
+		_wake_up(false)
+		return
+	if warmth < -0.5:
+		GameManager.notify("O frio te acordou.")
+		_wake_up(false)
+		return
+	for z in get_tree().get_nodes_in_group("zombies"):
+		if not is_instance_valid(z) or int(z.state) == 7:
+			continue
+		var d: float = z.global_position.distance_to(global_position)
+		if d < 9.0 or (d < 30.0 and (int(z.state) == 3 or int(z.state) == 4)):
+			_wake_up(true)
+			return
+	if _sleep_real_t > 2.0 and _read_move_input().length() > 0.4:
+		_wake_up(false)
+
+
+## Barulho forte por perto acorda quem dorme.
+func _on_loud_sound(pos: Vector3, radius: float) -> void:
+	if sleeping and radius >= 25.0 and pos.distance_to(global_position) < radius * 0.6:
+		_wake_up(true)
 
 
 ## Temperatura sentida: ar livre, abrigo (interior fica ameno), fogueira acesa perto, roupa molhada,
@@ -743,6 +863,9 @@ func _update_target() -> void:
 
 
 func _interact() -> void:
+	if sleeping:
+		_wake_up(false)
+		return
 	if dead or ui_locked:
 		return
 	if driving != null:
@@ -829,6 +952,13 @@ func use_item(uid: int) -> void:
 		else:
 			GameManager.notify("Você já aprendeu o que esse livro ensina.")
 		return
+	if data.has("sleep"):
+		if not sheltered and GameManager.rain_amount > 0.2:
+			GameManager.notify("Chovendo demais para dormir ao relento.")
+			return
+		try_sleep(float(data["sleep"]))
+		return
+	var energy_gain := float(data.get("energy", 0.0))
 	var food := float(data.get("food", 0.0))
 	var water := float(data.get("water", 0.0))
 	var heal := float(data.get("heal", 0.0))
@@ -844,7 +974,7 @@ func use_item(uid: int) -> void:
 	if food > 0.0 and water == 0.0 and heal == 0.0 and hunger >= 99.0:
 		GameManager.notify("Você não está com fome agora.")
 		return
-	if water > 0.0 and food == 0.0 and heal == 0.0 and thirst >= 99.0:
+	if water > 0.0 and food == 0.0 and heal == 0.0 and thirst >= 99.0 and energy_gain <= 0.0:
 		GameManager.notify("Você não está com sede agora.")
 		return
 	if heal > 0.0 and food == 0.0 and water == 0.0 and health >= max_health - 0.5 and not treated:
@@ -856,6 +986,7 @@ func use_item(uid: int) -> void:
 	heal *= 1.0 + 0.6 * Skills.f("firstaid")
 	hunger = clampf(hunger + food, 0.0, 100.0)
 	thirst = clampf(thirst + water, 0.0, 100.0)
+	energy = clampf(energy + energy_gain, 0.0, 100.0)
 	health = minf(max_health, health + heal)
 	inventory.remove_uid(uid, 1)
 	var back := str(data.get("returns", ""))
@@ -1466,6 +1597,8 @@ func zombie_hit(amount: float) -> void:
 	if driving != null:
 		amount *= 0.3  # dentro do carro apanha menos
 	death_cause = "Os zumbis pegaram você."
+	if sleeping:
+		_wake_up(true)
 	panic = minf(1.0, panic + 0.25)
 	_humanoid.flinch()
 	take_damage(amount)

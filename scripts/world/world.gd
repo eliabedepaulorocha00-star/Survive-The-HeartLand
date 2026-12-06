@@ -100,7 +100,7 @@ func collect_save() -> Dictionary:
 	var data := {
 		"player": {
 			"pos": SaveManager.vec(p.global_position), "yaw": p.rig.yaw,
-			"health": p.health, "stamina": p.stamina, "hunger": p.hunger, "thirst": p.thirst,
+			"health": p.health, "energy": p.energy, "stamina": p.stamina, "hunger": p.hunger, "thirst": p.thirst,
 			"wetness": p.wetness, "kills": GameManager.kills,
 			"inv": inv, "equipped": p.inventory.equipped_uid, "next_uid": p.inventory._next_uid,
 			"hotbar": p.hotbar,
@@ -134,6 +134,7 @@ func _apply_player(d: Dictionary) -> void:
 	p.position = SaveManager.unvec(d.get("pos"))
 	p.rig.yaw = float(d.get("yaw", 0.0))
 	p.health = float(d.get("health", 100.0))
+	p.energy = float(d.get("energy", 100.0))
 	p.stamina = float(d.get("stamina", 100.0))
 	p.hunger = float(d.get("hunger", 100.0))
 	p.thirst = float(d.get("thirst", 100.0))

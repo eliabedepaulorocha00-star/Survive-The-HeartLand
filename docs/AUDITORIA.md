@@ -93,3 +93,9 @@ Tela `lobby_menu.gd`: presets (Fácil/Normal/Difícil/Pesadelo) + regras: popula
 - Moodles Frio/Congelando/Calor/Insolação/Nervoso/Pânico e temperatura no relógio.
 - Roupas: moletom (+4 °C), jaqueta (+6), casaco (+10), gorro, luvas, botas, capa de chuva (molha 75% menos). Vestir/tirar no inventário (um item por espaço); salvas no save. Aparecem em quartos, garagens, fazendas.
 - Falta: a roupa aparecer no corpo do personagem.
+
+## Sono e energia
+- `energy` (100 = descansado) cai em ~1,5 dia acordado; abaixo de 30 aparecem "Sonolento" e as pálpebras pesadas; abaixo de 12 "Exausto de sono"; em 0 o personagem desmaia.
+- Dormir: cama nas casas (restaura 100%) ou saco de dormir no inventário (60%, ao relento faz frio). O relógio do jogo corre 20x; fome/sede caem pela metade.
+- Acorda com: zumbi a menos de 9 m (ou perseguindo a menos de 30 m), dano, barulho alto perto, frio forte, ação/movimento, ou energia cheia.
+- Café (+25) e energético (+40) devolvem energia (cozinha, posto, polícia).

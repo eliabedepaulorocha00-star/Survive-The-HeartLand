@@ -50,7 +50,7 @@ const LOOT := {
 			["canned_beans", 10, 1, 2], ["canned_corn", 8, 1, 2], ["canned_soup", 8, 1, 2],
 			["canned_tuna", 6, 1, 2], ["canned_meat", 5, 1, 1], ["canned_peaches", 5, 1, 1],
 			["cereal_bar", 7, 1, 3], ["crackers", 6, 1, 1], ["bread", 5, 1, 1],
-			["pasta", 6, 1, 1], ["peanut_butter", 5, 1, 1], ["cereal", 5, 1, 1],
+			["coffee", 5, 1, 1], ["pasta", 6, 1, 1], ["peanut_butter", 5, 1, 1], ["cereal", 5, 1, 1],
 			["chocolate", 3, 1, 1], ["jerky", 4, 1, 2], ["water_bottle", 8, 1, 1],
 			["soda", 5, 1, 1], ["juice", 4, 1, 1], ["sweet_tea", 4, 1, 1],
 			["kitchen_knife", 4, 1, 1], ["frying_pan", 3, 1, 1], ["pot", 3, 1, 1],
@@ -173,7 +173,7 @@ const LOOT := {
 		"items": [
 			["book_carpentry", 1, 1, 1],
 			["canned_beans", 4, 1, 1], ["water_bottle", 4, 1, 1], ["bandage", 3, 1, 1],
-			["cereal_bar", 4, 1, 1], ["battery", 3, 1, 1], ["rag", 4, 1, 2],
+			["cereal_bar", 4, 1, 1], ["energy_drink", 4, 1, 1], ["battery", 3, 1, 1], ["rag", 4, 1, 2],
 			["hammer", 2, 1, 1], ["bat", 1, 1, 1],
 		],
 	},
@@ -503,6 +503,8 @@ func _build_cooked() -> void:
 
 
 func _build_drinks() -> void:
+	_add("coffee", "Café", "drink", 0.3, {"water": 8.0, "energy": 25.0, "desc": "Amargo e forte. Espanta o sono."})
+	_add("energy_drink", "Energético", "drink", 0.35, {"water": 10.0, "energy": 40.0, "returns": "can_empty", "desc": "Muita cafeína. Aguenta mais umas horas."})
 	_add("water_bottle", "Garrafa de água", "drink", 0.5, {"water": 40.0, "returns": "bottle_empty", "desc": "Água limpa."})
 	_add("soda", "Refrigerante", "drink", 0.35, {"water": 15.0, "food": 5.0, "returns": "can_empty"})
 	_add("juice", "Suco de caixinha", "drink", 0.25, {"water": 20.0, "food": 4.0})
@@ -543,7 +545,7 @@ func _build_tools() -> void:
 	_add("gas_can", "Galão de gasolina", "tool", 3.0, {"desc": "Combustível para veículos e geradores."})
 	_add("compass", "Bússola", "tool", 0.1, {"desc": "Aponta o norte."})
 	_add("fishing_rod", "Vara de pescar", "tool", 0.8, {"desc": "Comida de graça perto de rios (em breve)."})
-	_add("sleeping_bag", "Saco de dormir", "tool", 2.0, {"desc": "Para descansar fora de casa (em breve)."})
+	_add("sleeping_bag", "Saco de dormir", "tool", 2.0, {"sleep": 0.6, "desc": "Durma em qualquer lugar (descansa 60%). Ao relento faz frio: procure abrigo."})
 
 
 func _build_materials() -> void:

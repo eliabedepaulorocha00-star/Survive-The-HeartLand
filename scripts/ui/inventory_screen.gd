@@ -382,13 +382,18 @@ func _refresh_detail() -> void:
 		elif data.has("wear"):
 			var worn_now: bool = bool(e.get("worn", false))
 			_add_action(_detail, "TIRAR" if worn_now else "VESTIR", func(): player.toggle_wear(uid))
-		elif data.has("food") or data.has("water") or data.has("heal") or data.has("stop_bleed") or data.has("disinfect") or data.has("painkill") or data.has("antibiotic") or data.has("splint") or data.has("suture"):
+		elif data.has("food") or data.has("water") or data.has("energy") or data.has("sleep") or data.has("heal") or data.has("stop_bleed") or data.has("disinfect") or data.has("painkill") or data.has("antibiotic") or data.has("splint") or data.has("suture"):
 			var verb := "USAR"
-			if data["cat"] == "food":
+			if data.has("sleep"):
+				verb = "DORMIR"
+			elif data["cat"] == "food":
 				verb = "COMER"
 			elif data["cat"] == "drink":
 				verb = "BEBER"
-			_add_action(_detail, verb, func(): player.use_item(uid))
+			_add_action(_detail, verb, func():
+				player.use_item(uid)
+				if player.sleeping:
+					close())
 		if container != null:
 			_add_action(_detail, "GUARDAR NO RECIPIENTE", func(): _put(uid, n))
 			if n > 1:

@@ -86,14 +86,14 @@ func _process(delta: float) -> void:
 	if _sun == null:
 		return
 	# Tempo do jogo
-	hour += delta * 24.0 / (float(GameSettings.day_minutes()) * 60.0)
+	hour += delta * 24.0 / (float(GameSettings.day_minutes()) * 60.0) * GameManager.time_mult
 	GameManager.hour_of_day = hour
 	GameManager.ambient_temp = _calc_temp()
 	_tick_day()
 
 	# Clima
 	if GameSettings.auto_weather:
-		_weather_timer -= delta * 24.0 / (float(GameSettings.day_minutes()) * 60.0)
+		_weather_timer -= delta * 24.0 / (float(GameSettings.day_minutes()) * 60.0) * GameManager.time_mult
 		if _weather_timer <= 0.0:
 			_pick_next_weather()
 	_blend_weather(delta)
