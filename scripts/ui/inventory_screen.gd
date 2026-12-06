@@ -368,6 +368,11 @@ func _refresh_detail() -> void:
 	var max_dur := ItemDB.max_durability_of(id)
 	if max_dur > 0.0:
 		_add_wrapped(_detail, "Durabilidade: %d%%" % int(100.0 * float(e["dur"]) / max_dur), 16, Color(0.7, 0.72, 0.7))
+	var shelf := ItemDB.shelf_of(id)
+	if shelf > 0.0 and _sel_source == "bag":
+		var left := 1.0 - (GameManager.game_hours - float(e.get("born", GameManager.game_hours))) / shelf
+		var tag := "Fresco" if left > 0.5 else ("Começando a passar" if left > 0.2 else "Quase estragando!")
+		_add_wrapped(_detail, "%s (dura ~%d dia(s) ainda)" % [tag, maxi(1, int(ceil(left * shelf / 24.0)))], 16, Color(0.6, 0.85, 0.5) if left > 0.5 else (Color(0.9, 0.8, 0.4) if left > 0.2 else Color(0.9, 0.45, 0.35)))
 	_add_wrapped(_detail, ItemDB.describe(id), 17, Color(0.85, 0.85, 0.82))
 
 	var spacer := Control.new()

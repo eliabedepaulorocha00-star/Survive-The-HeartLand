@@ -54,6 +54,7 @@ const PRESETS := {
 var rules: Dictionary = PRESETS["Normal"].duplicate()
 var world_seed: int = 0  # 0 = cidade clássica (Millbrook); outro valor = mundo aleatório gerado dessa semente
 var hour_of_day: float = 12.0
+var game_hours: float = 0.0  # horas de jogo desde o dia 1 (para estragar comida)
 var time_mult: float = 1.0  # >1 enquanto o jogador dorme (o relógio do jogo corre mais rápido)
 var ambient_temp: float = 20.0  # °C ao ar livre (dia/noite, clima, estação que esfria a cada dia)
 

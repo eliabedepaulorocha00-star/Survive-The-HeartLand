@@ -88,6 +88,7 @@ func _process(delta: float) -> void:
 	# Tempo do jogo
 	hour += delta * 24.0 / (float(GameSettings.day_minutes()) * 60.0) * GameManager.time_mult
 	GameManager.hour_of_day = hour
+	GameManager.game_hours = float(day - 1) * 24.0 + hour
 	GameManager.ambient_temp = _calc_temp()
 	_tick_day()
 

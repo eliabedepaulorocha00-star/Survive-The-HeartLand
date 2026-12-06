@@ -95,7 +95,7 @@ func collect_save() -> Dictionary:
 	var p = _player
 	var inv: Array = []
 	for e in p.inventory.entries:
-		inv.append({"uid": int(e["uid"]), "id": str(e["id"]), "n": int(e["n"]), "dur": float(e["dur"]), "mag": int(e.get("mag", 0)), "worn": bool(e.get("worn", false))})
+		inv.append({"uid": int(e["uid"]), "id": str(e["id"]), "n": int(e["n"]), "dur": float(e["dur"]), "mag": int(e.get("mag", 0)), "worn": bool(e.get("worn", false)), "born": float(e.get("born", GameManager.game_hours))})
 	var b = p.body
 	var data := {
 		"player": {
@@ -143,7 +143,7 @@ func _apply_player(d: Dictionary) -> void:
 	var inv = p.inventory
 	inv.entries.clear()
 	for e in d.get("inv", []):
-		inv.entries.append({"uid": int(e["uid"]), "id": str(e["id"]), "n": int(e["n"]), "dur": float(e["dur"]), "mag": int(e.get("mag", 0)), "worn": bool(e.get("worn", false))})
+		inv.entries.append({"uid": int(e["uid"]), "id": str(e["id"]), "n": int(e["n"]), "dur": float(e["dur"]), "mag": int(e.get("mag", 0)), "worn": bool(e.get("worn", false)), "born": float(e.get("born", GameManager.game_hours))})
 	inv._next_uid = int(d.get("next_uid", 1))
 	var hb: Array = d.get("hotbar", [])
 	for i in mini(hb.size(), p.hotbar.size()):

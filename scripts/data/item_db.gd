@@ -221,6 +221,19 @@ func has_item(id: String) -> bool:
 	return items.has(id)
 
 
+## Validade (horas de jogo) de alimentos perecíveis; enlatados e industrializados não estragam.
+const SHELF := {
+	"egg": 96.0, "apple": 120.0, "carrot": 144.0, "tomato": 72.0, "potato": 240.0, "corn_cob": 96.0,
+	"milk": 48.0, "juice": 120.0, "sweet_tea": 72.0,
+	"cooked_potato": 48.0, "boiled_egg": 72.0, "cooked_corn": 48.0, "cooked_pasta": 36.0,
+	"hot_beans": 24.0, "hot_soup": 24.0, "baked_apple": 48.0,
+}
+
+
+func shelf_of(id: String) -> float:
+	return float(SHELF.get(id, 0.0))
+
+
 func name_of(id: String) -> String:
 	if id == "fire":
 		return "fogueira acesa por perto"
@@ -541,7 +554,7 @@ func _build_tools() -> void:
 	_add("map", "Mapa da região", "tool", 0.05, {"desc": "Mostra o condado (em breve)."})
 	_add("radio", "Rádio portátil", "tool", 0.6, {"dismantle": [["battery", 1], ["circuit", 1]], "needs": "screwdriver", "desc": "Chia estática."})
 	_add("pot", "Panela", "tool", 0.8, {"desc": "Para cozinhar e ferver água (crafting, parte 2)."})
-	_food("spoiled_food", "Comida estragada", 0.15, -6.0, {"desc": "Podre. Comer faz mal."})
+	_food("spoiled_food", "Comida estragada", 0.15, 3.0, {"harm": 7.0, "desc": "Podre. Comer faz mal."})
 	_add("gas_can", "Galão de gasolina", "tool", 3.0, {"desc": "Combustível para veículos e geradores."})
 	_add("compass", "Bússola", "tool", 0.1, {"desc": "Aponta o norte."})
 	_add("fishing_rod", "Vara de pescar", "tool", 0.8, {"desc": "Comida de graça perto de rios (em breve)."})

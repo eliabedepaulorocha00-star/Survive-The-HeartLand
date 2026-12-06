@@ -81,6 +81,7 @@ var warmth: float = 0.0  # -1 = hipotermia, 0 = confortável, +1 = insolação
 var felt_temp: float = 20.0
 var wetness: float = 0.0  # 0 = seco, 1 = encharcado (a chuva molha, o abrigo seca)
 var sheltered: bool = false  # tem teto por cima?
+var _spoil_acc: float = 0.0
 var _temp_level: int = 0
 var _shelter_timer: float = 0.0
 
@@ -506,6 +507,10 @@ func _update_needs(delta: float) -> void:
 	if thirst <= 0.0:
 		_vital_damage(0.35 * delta)
 	_update_temperature(delta, day_s)
+	_spoil_acc += delta
+	if _spoil_acc > 4.0:
+		_spoil_acc = 0.0
+		_spoil_check()
 	var res: Dictionary = body.update(delta, day_s)
 	if float(res["damage"]) > 0.0:
 		death_cause = "Você sangrou até a morte." if body.bleeding_count() > 0 else "A infecção venceu."
@@ -515,6 +520,24 @@ func _update_needs(delta: float) -> void:
 		_vital_damage(9999.0)
 	if hunger > 50.0 and thirst > 50.0 and health < max_health and body.bleeding_count() == 0 and not dead:
 		health = minf(max_health, health + 0.25 * CharacterData.mult("regen") * delta)
+
+
+## Comida perecível na mochila estraga com o tempo (vira "Comida estragada").
+func _spoil_check() -> void:
+	var now := GameManager.game_hours
+	var bad: Array = []
+	for e in inventory.entries:
+		var shelf := ItemDB.shelf_of(str(e["id"]))
+		if shelf > 0.0 and now - float(e.get("born", now)) > shelf:
+			bad.append(e)
+	if bad.is_empty():
+		return
+	var n_total := 0
+	for e in bad:
+		n_total += int(e["n"])
+		inventory.remove_uid(int(e["uid"]), int(e["n"]))
+	inventory.add("spoiled_food", n_total)
+	GameManager.notify("%d item(ns) de comida estragaram." % n_total)
 
 
 ## Sono: avisos, olhos pesados e desmaio quando a energia acaba.

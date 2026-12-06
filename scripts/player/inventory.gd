@@ -64,6 +64,9 @@ func add(id: String, n: int = 1, dur: float = -1.0) -> int:
 		if stack.is_empty():
 			entries.append(_make(id, fit, 0.0))
 		else:
+			# idade média da pilha (comida nova + velha)
+			var total := float(int(stack["n"]) + fit)
+			stack["born"] = (float(stack.get("born", GameManager.game_hours)) * float(stack["n"]) + GameManager.game_hours * float(fit)) / total
 			stack["n"] = int(stack["n"]) + fit
 	else:
 		var d: float = dur if dur >= 0.0 else ItemDB.max_durability_of(id)
@@ -147,6 +150,6 @@ func _find_stack(id: String) -> Dictionary:
 
 
 func _make(id: String, n: int, dur: float) -> Dictionary:
-	var e := {"uid": _next_uid, "id": id, "n": n, "dur": dur, "mag": 0}
+	var e := {"uid": _next_uid, "id": id, "n": n, "dur": dur, "mag": 0, "born": GameManager.game_hours}
 	_next_uid += 1
 	return e

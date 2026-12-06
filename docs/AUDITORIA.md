@@ -17,7 +17,7 @@ Engine: Godot 4.3 (os prompts pedem Unity/C#; tudo foi adaptado).
 | 16 | Menu atmosférico | 🟡 | Cena 3D (cabana, poeira, zumbis na névoa), fonte stencil, som de clique |
 | 17 | Configurações | ✅ | SSAO/reflexos indisponíveis no renderizador Compatibility |
 | 18 | Servidores | ❌ | Tela de criar partida com regras sandbox (população, comportamento, loot, fome/sede) |
-| 19 | 60+ itens | ✅ (90) | Comida estragar só na geladeira (sem energia); falta estragar com o tempo no inventário |
+| 19 | 60+ itens | ✅ (90) | Comida estraga: na geladeira sem energia e com o tempo na mochila (ovo 4 dias, maçã 5, leite 2, cozidos 1–3; enlatados não) |
 | 20 | Inventário/loot | ✅ | — |
 | 21 | Saúde e moodles | ✅ | Moodles de fome, sede, cansaço, pânico, frio/calor, dor, infecção etc. Falta roupa que isola do frio |
 | 22 | Crafting | 🟡 | Fogueira cozinha ✅; faltam estações, pregos no taco, rasgar roupa |
@@ -99,3 +99,6 @@ Tela `lobby_menu.gd`: presets (Fácil/Normal/Difícil/Pesadelo) + regras: popula
 - Dormir: cama nas casas (restaura 100%) ou saco de dormir no inventário (60%, ao relento faz frio). O relógio do jogo corre 20x; fome/sede caem pela metade.
 - Acorda com: zumbi a menos de 9 m (ou perseguindo a menos de 30 m), dano, barulho alto perto, frio forte, ação/movimento, ou energia cheia.
 - Café (+25) e energético (+40) devolvem energia (cozinha, posto, polícia).
+
+## Comida estragando
+- Cada pilha na mochila guarda a idade (`born`, horas de jogo); perecíveis viram "Comida estragada" (comer causa 7 de dano) ao passar da validade. Detalhe do item mostra Fresco / Começando a passar / Quase estragando.
