@@ -63,12 +63,32 @@ func setup(sun: DirectionalLight3D, env: Environment, sky_mat: ProceduralSkyMate
 	_update_clock_text()
 
 
+## Temperatura ao ar livre: mínima de madrugada (~3h), máxima à tarde (~15h);
+## chuva e neblina esfriam; a cada dia o outono avança e esfria um pouco mais.
+func _calc_temp() -> float:
+	var t := 17.0 + 9.0 * sin((hour - 9.0) / 24.0 * TAU)
+	match weather:
+		Weather.SUNNY:
+			t += 2.0
+		Weather.CLOUDY:
+			t -= 1.5
+		Weather.RAIN:
+			t -= 4.0
+		Weather.STORM:
+			t -= 5.0
+		Weather.FOG:
+			t -= 2.0
+	t -= minf(8.0, 0.2 * float(day - 1))
+	return t
+
+
 func _process(delta: float) -> void:
 	if _sun == null:
 		return
 	# Tempo do jogo
 	hour += delta * 24.0 / (float(GameSettings.day_minutes()) * 60.0)
 	GameManager.hour_of_day = hour
+	GameManager.ambient_temp = _calc_temp()
 	_tick_day()
 
 	# Clima
@@ -225,7 +245,7 @@ func _update_clock_text() -> void:
 		extra += "  |  sem luz"
 	if not GameManager.water_on:
 		extra += "  |  sem água"
-	GameManager.clock_text = "Dia %d  %02d:%02d  -  %s%s" % [day, int(hour), int(fmod(hour, 1.0) * 60.0), GameManager.weather_name, extra]
+	GameManager.clock_text = "Dia %d  %02d:%02d  -  %s, %d°C%s" % [day, int(hour), int(fmod(hour, 1.0) * 60.0), GameManager.weather_name, roundi(GameManager.ambient_temp), extra]
 
 
 # --- Chuva ---

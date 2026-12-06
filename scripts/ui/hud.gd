@@ -161,6 +161,18 @@ func _update_moodles() -> void:
 		list.append(["Dor", 1])
 	if player.wetness > 0.5:
 		list.append(["Molhado", 1])
+	if player.warmth < -0.7:
+		list.append(["Congelando", 2])
+	elif player.warmth < -0.35:
+		list.append(["Frio", 1])
+	elif player.warmth > 0.8:
+		list.append(["Insolação", 2])
+	elif player.warmth > 0.45:
+		list.append(["Calor", 1])
+	if player.panic > 0.8:
+		list.append(["Pânico", 2])
+	elif player.panic > 0.45:
+		list.append(["Nervoso", 1])
 	var key := str(list)
 	if key == _moodle_key:
 		return

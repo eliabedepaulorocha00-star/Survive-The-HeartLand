@@ -69,8 +69,11 @@ var body  # BodyHealth (scripts/player/body_health.gd)
 var death_cause: String = ""
 var inventory  # Inventory (scripts/player/inventory.gd)
 var ui_locked: bool = false  # true enquanto a mochila está aberta
+var warmth: float = 0.0  # -1 = hipotermia, 0 = confortável, +1 = insolação
+var felt_temp: float = 20.0
 var wetness: float = 0.0  # 0 = seco, 1 = encharcado (a chuva molha, o abrigo seca)
 var sheltered: bool = false  # tem teto por cima?
+var _temp_level: int = 0
 var _shelter_timer: float = 0.0
 
 var _body: Node3D
@@ -388,7 +391,7 @@ func _physics_process(delta: float) -> void:
 	elif _regen_timer > 0.0:
 		_regen_timer -= delta
 	else:
-		stamina += STAMINA_REGEN * CharacterData.mult("stamina_regen") * (1.0 - 0.4 * wetness) * delta  # roupa molhada cansa mais
+		stamina += STAMINA_REGEN * CharacterData.mult("stamina_regen") * (1.0 - 0.4 * wetness) * (1.0 - 0.35 * absf(warmth)) * delta  # roupa molhada, frio e calor cansam
 	stamina = clampf(stamina, 0.0, max_stamina)
 	if stamina <= 0.0 and not exhausted:
 		exhausted = true
@@ -447,6 +450,8 @@ func _physics_process(delta: float) -> void:
 	if "aiming" in _humanoid:
 		_humanoid.aiming = _aim_hold > 0.0 or reload_left > 0.0
 	_humanoid.reload_progress = 1.0 - reload_left / maxf(_reload_total, 0.01)
+	if "shiver" in _humanoid:
+		_humanoid.shiver = clampf(-warmth - 0.3, 0.0, 1.0)
 	_humanoid.sprinting = sprinting
 	if "airborne" in _humanoid:
 		_humanoid.airborne = not is_on_floor()
@@ -482,6 +487,7 @@ func _update_needs(delta: float) -> void:
 		_vital_damage(0.15 * delta)
 	if thirst <= 0.0:
 		_vital_damage(0.35 * delta)
+	_update_temperature(delta, day_s)
 	var res: Dictionary = body.update(delta, day_s)
 	if float(res["damage"]) > 0.0:
 		death_cause = "Você sangrou até a morte." if body.bleeding_count() > 0 else "A infecção venceu."
@@ -491,6 +497,65 @@ func _update_needs(delta: float) -> void:
 		_vital_damage(9999.0)
 	if hunger > 50.0 and thirst > 50.0 and health < max_health and body.bleeding_count() == 0 and not dead:
 		health = minf(max_health, health + 0.25 * CharacterData.mult("regen") * delta)
+
+
+## Temperatura sentida: ar livre, abrigo (interior fica ameno), fogueira acesa perto, roupa molhada,
+## esforço. O corpo esquenta/esfria devagar. Frio extremo e insolação machucam.
+func _update_temperature(delta: float, day_s: float) -> void:
+	var amb: float = GameManager.ambient_temp
+	var t: float = amb
+	if sheltered:
+		t = lerpf(amb, 17.0 + 0.25 * (amb - 17.0), 0.8 * maxf(GameManager.indoor_k, 0.6))
+	t -= wetness * 8.0
+	if sprinting:
+		t += 4.0
+	elif crouching or not is_on_floor():
+		pass
+	var fire_bonus := 0.0
+	for f in get_tree().get_nodes_in_group("fires"):
+		if f.has_method("lit") and f.lit():
+			var d: float = f.global_position.distance_to(global_position)
+			if d < 5.0:
+				fire_bonus = maxf(fire_bonus, 14.0 * (1.0 - d / 5.0))
+	t += fire_bonus
+	felt_temp = t
+	var target := 0.0
+	if t < 14.0:
+		target = clampf((t - 14.0) / 14.0, -1.0, 0.0)
+	elif t > 28.0:
+		target = clampf((t - 28.0) / 10.0, 0.0, 1.0)
+	warmth += (target - warmth) * minf(1.0, delta / (day_s * 0.04))
+	var lvl := 0
+	if warmth < -0.7:
+		lvl = -2
+	elif warmth < -0.35:
+		lvl = -1
+	elif warmth > 0.8:
+		lvl = 2
+	elif warmth > 0.45:
+		lvl = 1
+	if lvl != _temp_level:
+		match lvl:
+			-1:
+				GameManager.notify("Você está com frio. Procure abrigo ou acenda uma fogueira.")
+			-2:
+				GameManager.notify("Você está congelando! Aqueça-se agora.")
+			1:
+				GameManager.notify("Está muito quente. Beba água e fique na sombra.")
+			2:
+				GameManager.notify("Insolação! Entre na sombra e beba água.")
+		_temp_level = lvl
+	# efeitos
+	if warmth > 0.0:
+		thirst = maxf(0.0, thirst - warmth * 0.6 * 100.0 / (day_s * THIRST_DAYS) * delta)
+	if warmth < -0.6:
+		hunger = maxf(0.0, hunger - (-warmth - 0.6) * 100.0 / (day_s * HUNGER_DAYS) * delta)
+	if warmth < -0.85:
+		death_cause = "Você morreu de frio."
+		_vital_damage(0.12 * delta)
+	elif warmth > 0.9:
+		death_cause = "Você sofreu uma insolação."
+		_vital_damage(0.10 * delta)
 
 
 func _need_level(value: float) -> int:

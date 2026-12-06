@@ -26,6 +26,7 @@ const CLIPS := {
 }
 
 var airborne: bool = false
+var shiver: float = 0.0  # 0..1: tremendo de frio
 var tired: float = 0.0  # 0 = descansado, 1 = sem fôlego
 var _speed: float = 0.0
 var skeleton: Skeleton3D
@@ -535,5 +536,5 @@ func animate(speed: float, delta: float) -> void:
 	_flinch = maxf(0.0, _flinch - delta * 3.0)
 	# o modelo olha para +X (dele): inclinar para frente = girar em Z negativo; rolar de lado = girar em X
 	_rot.rotation.z = -(_lean + _kick * (0.5 if _attack_kind == "swing" or _attack_kind == "stomp" else -0.6) + _flinch * 0.25)
-	_rot.rotation.x = _flinch * 0.12 * _flinch_dir
+	_rot.rotation.x = _flinch * 0.12 * _flinch_dir + shiver * 0.014 * sin(Time.get_ticks_msec() * 0.045)
 	_rot.position.y = -0.04 * _crouch_k

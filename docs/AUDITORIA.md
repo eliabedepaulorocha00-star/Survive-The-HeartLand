@@ -13,18 +13,18 @@ Engine: Godot 4.3 (os prompts pedem Unity/C#; tudo foi adaptado).
 | 12 | Chunks | 🟡 3×3 chunks | Impostors (billboards) no horizonte, medir RAM no celular |
 | 13 | Dia/noite e clima | ✅ | Roupa molhada dar frio (hoje só cansa) |
 | 14 | Interior | 🟡 | Telhado detectado (chuva não cai dentro), ambiente mais escuro, olhos se adaptam ao entrar/sair, som abafado com eco, parede abafa barulho para zumbis; faltam occlusion culling e interiores mobiliados melhor |
-| 15 | Corte de água/luz | 🟡 | Luz cai (dia 4–7) e água (dia 2–4), lâmpadas piscam, torneiras nas casas, coletor de chuva, lanterna com pilha; faltam geladeira estragar comida, gerador, ferver rio |
+| 15 | Corte de água/luz | 🟡 | Luz cai (dia 4–7) e água (dia 2–4), lâmpadas piscam, torneiras nas casas, coletor de chuva, lanterna com pilha; geladeira que estraga comida ✅, gerador ✅; falta ferver água de rio |
 | 16 | Menu atmosférico | 🟡 | Cena 3D (cabana, poeira, zumbis na névoa), fonte stencil, som de clique |
 | 17 | Configurações | ✅ | SSAO/reflexos indisponíveis no renderizador Compatibility |
 | 18 | Servidores | ❌ | Tela de criar partida com regras sandbox (população, comportamento, loot, fome/sede) |
-| 19 | 60+ itens | ✅ (90) | Comida estragar |
+| 19 | 60+ itens | ✅ (90) | Comida estragar só na geladeira (sem energia); falta estragar com o tempo no inventário |
 | 20 | Inventário/loot | ✅ | — |
-| 21 | Saúde e moodles | 🟡 | Moodles de Cansaço, Pânico, Frio/Calor |
-| 22 | Crafting | 🟡 | Fogueira, estações, pregos no taco, rasgar roupa |
-| 23 | IA sensorial | ✅ | Alarmes de carro, janelas quebrando |
+| 21 | Saúde e moodles | ✅ | Moodles de fome, sede, cansaço, pânico, frio/calor, dor, infecção etc. Falta roupa que isola do frio |
+| 22 | Crafting | 🟡 | Fogueira cozinha ✅; faltam estações, pregos no taco, rasgar roupa |
+| 23 | IA sensorial | ✅ | Alarmes de carro ✅, janelas quebrando ✅ |
 | 24 | Hordas | 🟡 | Instancing / IA a 2 Hz longe (otimização) |
 | 25 | Combate | ✅ | Equilíbrio no celular |
-| 26 | Barricadas/construção | 🟡 | Barricada, parede e fogueira com prévia, giro, vida e desmontar; portas das casas ✅ (abrir/fechar, trancadas, zumbis quebram); faltam janelas, portão, coletor de chuva, cercas |
+| 26 | Barricadas/construção | 🟡 | Barricada, parede e fogueira com prévia, giro, vida e desmontar; portas das casas ✅ (abrir/fechar, trancadas, zumbis quebram); janelas ✅, coletor de chuva ✅; faltam portão e cercas |
 | 27 | Veículos | ✅ | Carros/caminhonete dirigíveis: combustível (galão), motor com vida, ligação direta (chave de fenda), atropelar, batida, faróis, som, save. Falta: peças/mecânica, outros tipos |
 | 28 | Skills | ✅ | 5 habilidades por prática (nv 0-10) + livros que dobram o XP; save; lista na mochila |
 | 29 | Multiplayer | ❌ | Netcode |
@@ -85,3 +85,10 @@ Tela `lobby_menu.gd`: presets (Fácil/Normal/Difícil/Pesadelo) + regras: popula
 
 ## Tipos de zumbi
 - Comum (75%), Corredor (16%: 1,5x velocidade, 60 de vida) e Brutamontes (9%: 0,8x velocidade, 1,7x dano, 230 de vida, maior).
+
+## Temperatura (prompt 21)
+- `GameManager.ambient_temp`: 8 °C de madrugada a 26 °C à tarde, chuva/neblina esfriam, e a cada dia de jogo esfria 0,2 °C (até -8) — o outono avança.
+- Jogador: temperatura sentida considera abrigo/interior, roupa molhada, correr, e fogueira acesa a até 5 m. O corpo esquenta/esfria devagar (`warmth` -1..+1).
+- Frio: tremor do personagem, regeneração de stamina menor, fome maior; abaixo de -0,85 perde vida. Calor: mais sede; acima de 0,9 insolação.
+- Moodles Frio/Congelando/Calor/Insolação/Nervoso/Pânico e temperatura no relógio.
+- Falta: roupas/jaqueta que isolem do frio.
