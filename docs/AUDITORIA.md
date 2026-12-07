@@ -102,3 +102,8 @@ Tela `lobby_menu.gd`: presets (Fácil/Normal/Difícil/Pesadelo) + regras: popula
 
 ## Comida estragando
 - Cada pilha na mochila guarda a idade (`born`, horas de jogo); perecíveis viram "Comida estragada" (comer causa 7 de dano) ao passar da validade. Detalhe do item mostra Fresco / Começando a passar / Quase estragando.
+
+## Mapa e bússola
+- Item "Mapa da região" (quartos, garagens, postos, polícia): abre o mapa com estradas, comércio, fazendas e sua posição/direção; norte para cima, zoom 1x/2x/4x, arrastar para mover, botão EU centraliza.
+- Áreas visitadas (raio ~60 m, células de 25 m) ficam mais claras e são salvas no save (`explored`).
+- Bússola (N/NE/L/SE/S/SO/O/NO + graus) sempre visível sob o relógio, sem precisar do mapa.

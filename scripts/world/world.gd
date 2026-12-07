@@ -108,6 +108,7 @@ func collect_save() -> Dictionary:
 				"infection": b.infection, "bite": b.bite_timer, "painkiller": b.painkiller_time},
 		},
 		"chunks": chunks.export_state(),
+		"explored": Marshalls.raw_to_base64(chunks.explored),
 	}
 	var sts: Array = []
 	for st in get_tree().get_nodes_in_group("structures"):
@@ -389,6 +390,8 @@ func _spawn_map() -> void:
 	add_child(chunks)
 	if not _save.is_empty():
 		chunks.import_state(_save.get("chunks", {}))
+		if _save.has("explored"):
+			chunks.explored = Marshalls.base64_to_raw(str(_save["explored"]))
 		for tid in _save.get("taken", []):
 			chunks.taken_vehicles[str(tid)] = true
 	chunks.setup(_player)
@@ -421,6 +424,7 @@ func _spawn_hud() -> void:
 	hud.controls.pause_pressed.connect(_on_pause_pressed)
 	_player.container_opened.connect(hud.open_inventory)
 	_player.inventory_requested.connect(hud.open_inventory)
+	_player.map_requested.connect(hud.open_map)
 
 
 # --- Auxiliares ---

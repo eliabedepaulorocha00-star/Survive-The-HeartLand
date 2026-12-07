@@ -4,6 +4,7 @@ extends CharacterBody3D
 
 signal died
 signal container_opened(container)
+signal map_requested
 signal inventory_requested
 
 const CameraRigScript = preload("res://scripts/player/camera_rig.gd")
@@ -966,6 +967,9 @@ func use_item(uid: int) -> void:
 		return
 	if id == "battery":
 		_recharge_flashlight()
+		return
+	if id == "map":
+		map_requested.emit()
 		return
 	var data := ItemDB.get_item(id)
 	if data.has("skill"):

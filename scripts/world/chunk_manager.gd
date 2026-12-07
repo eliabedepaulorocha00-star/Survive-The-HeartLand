@@ -23,8 +23,13 @@ const FRAME_BUDGET_MS := 5.0
 const ASPHALT := Color(0.13, 0.13, 0.14)
 const GRAVEL := Color(0.36, 0.30, 0.22)
 
+const CELL := 25.0
+const CELLS := 28  # 700 m / 25 m
+
 var player
 var builder
+var explored := PackedByteArray()  # células já visitadas (para o mapa)
+var _explore_t: float = 0.0
 var _roads: Array = []
 var _lots: Array = []
 var _lots_by_chunk: Dictionary = {}
@@ -42,6 +47,8 @@ var _check_t: float = 0.0
 
 func setup(player_node) -> void:
 	player = player_node
+	if explored.size() != CELLS * CELLS:
+		explored.resize(CELLS * CELLS)
 	builder = MapBuilder.new()
 	builder.on_container = _on_container
 	builder.on_pickup = _on_pickup
@@ -51,6 +58,28 @@ func setup(player_node) -> void:
 	var first: String = _queue[0] if not _queue.is_empty() else ""
 	while first != "" and not _loaded.has(first):
 		_run_jobs(1.0e9)
+
+
+## Dados para a tela do mapa.
+func map_data() -> Dictionary:
+	return {"roads": _roads, "lots": _lots, "explored": explored, "cell": CELL, "cells": CELLS}
+
+
+func _mark_explored() -> void:
+	if player == null or explored.size() != CELLS * CELLS:
+		return
+	var px: float = player.global_position.x
+	var pz: float = player.global_position.z
+	var i0 := int(floor((px - 55.0 + 350.0) / CELL))
+	var i1 := int(floor((px + 55.0 + 350.0) / CELL))
+	var j0 := int(floor((pz - 55.0 + 350.0) / CELL))
+	var j1 := int(floor((pz + 55.0 + 350.0) / CELL))
+	for j in range(maxi(j0, 0), mini(j1, CELLS - 1) + 1):
+		for i in range(maxi(i0, 0), mini(i1, CELLS - 1) + 1):
+			var cx := -350.0 + (float(i) + 0.5) * CELL
+			var cz := -350.0 + (float(j) + 0.5) * CELL
+			if Vector2(cx - px, cz - pz).length() <= 62.0:
+				explored[j * CELLS + i] = 1
 
 
 func is_road_at(pos: Vector3) -> bool:
@@ -88,6 +117,10 @@ func flush() -> void:
 
 
 func _process(delta: float) -> void:
+	_explore_t -= delta
+	if _explore_t <= 0.0:
+		_explore_t = 0.6
+		_mark_explored()
 	if player == null or not is_instance_valid(player):
 		return
 	_check_t -= delta

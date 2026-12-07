@@ -5,6 +5,7 @@ extends CanvasLayer
 
 const TouchControlsScript = preload("res://scripts/ui/touch_controls.gd")
 const SettingsMenuScript = preload("res://scripts/ui/settings_menu.gd")
+const MapScreenScript = preload("res://scripts/ui/map_screen.gd")
 const InventoryScreenScript = preload("res://scripts/ui/inventory_screen.gd")
 
 const CrosshairScript = preload("res://scripts/ui/crosshair.gd")
@@ -18,12 +19,14 @@ var _hunger_fill: Panel
 var _thirst_fill: Panel
 var _weapon_label: Label
 var _inv_screen
+var _map_screen
 var _moodle_box: HBoxContainer
 var _moodle_key: String = ""
 var _fps_label: Label
 var _kills_label: Label
 var _wet_label: Label
 var _clock_label: Label
+var _compass_label: Label
 var _hint_label: Label
 var _toast_label: Label
 var _toast_tween: Tween
@@ -72,6 +75,7 @@ func _ready() -> void:
 	_moodle_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_moodle_box)
 	_clock_label = _make_label(Vector2(0.0, 16.0), 20, Color(0.92, 0.90, 0.80))
+	_compass_label = _make_label(Vector2(0.0, 52.0), 17, Color(0.85, 0.88, 0.92))
 	_style_pill_label(_clock_label)
 	_hint_label = _make_label(Vector2(0.0, 0.0), 22, Color(1.0, 0.9, 0.6))
 	_style_pill_label(_hint_label)
@@ -115,6 +119,10 @@ func _process(_delta: float) -> void:
 	_clock_label.text = GameManager.clock_text
 	if player == null or not is_instance_valid(player):
 		return
+	# bússola: norte = -Z; bearing cresce para leste
+	var bearing := fposmod(rad_to_deg(-player.rig.yaw), 360.0)
+	var names := ["N", "NE", "L", "SE", "S", "SO", "O", "NO"]
+	_compass_label.text = "%s  %d°" % [names[int(roundf(bearing / 45.0)) % 8], int(bearing)]
 	_wet_label.text = ("Molhado: %d%%" % int(player.wetness * 100.0)) if player.wetness > 0.05 else ""
 	_pulse += _delta
 	_update_sleep_fx(_delta)
@@ -207,7 +215,7 @@ func _update_moodles() -> void:
 
 func _reposition() -> void:
 	var vp := get_viewport().get_visible_rect().size
-	for l in [_hint_label, _toast_label, _clock_label]:
+	for l in [_hint_label, _toast_label, _clock_label, _compass_label]:
 		l.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 		l.grow_horizontal = Control.GROW_DIRECTION_BOTH
 		l.anchor_left = 0.5
@@ -215,6 +223,7 @@ func _reposition() -> void:
 	_hint_label.position.y = vp.y * 0.62
 	_toast_label.position.y = vp.y * 0.18
 	_clock_label.position.y = 14.0
+	_compass_label.position.y = 50.0
 
 
 func _pill(color: Color, radius: int = 7, border: Color = Color(0, 0, 0, 0), bw: int = 0) -> StyleBoxFlat:
@@ -432,6 +441,28 @@ func open_inventory(cont = null) -> void:
 	_inv_screen.container = cont
 	_inv_screen.closed.connect(_on_inventory_closed)
 	add_child(_inv_screen)
+	controls.blocked = true
+	player.ui_locked = true
+
+
+## Abre o mapa (item "Mapa"). Precisa estar na mochila.
+func open_map() -> void:
+	if player == null or not is_instance_valid(player) or player.dead or GameManager.state != GameManager.State.IN_GAME:
+		return
+	if _map_screen != null:
+		return
+	if _inv_screen != null:
+		_inv_screen.close()
+	var ms = MapScreenScript.new()
+	ms.player = player
+	ms.chunks = get_tree().root.find_child("Chunks", true, false)
+	ms.closed.connect(func():
+		_map_screen = null
+		controls.blocked = false
+		if player != null and is_instance_valid(player):
+			player.ui_locked = false)
+	_map_screen = ms
+	add_child(ms)
 	controls.blocked = true
 	player.ui_locked = true
 

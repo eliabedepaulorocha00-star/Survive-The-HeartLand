@@ -551,7 +551,7 @@ func _build_tools() -> void:
 	_add("plank", "Tábua", "tool", 2.0, {"desc": "Para barricar janelas."})
 	_add("saw", "Serra", "tool", 0.8, {"dur": 80.0, "desc": "Serra tábuas e galhos."})
 	_add("screwdriver", "Chave de fenda", "tool", 0.2, {"desc": "Necessária para desmontar eletrônicos."})
-	_add("map", "Mapa da região", "tool", 0.05, {"desc": "Mostra o condado (em breve)."})
+	_add("map", "Mapa da região", "tool", 0.05, {"desc": "Mostra estradas, comércio e a sua posição. Áreas visitadas ficam mais claras."})
 	_add("radio", "Rádio portátil", "tool", 0.6, {"dismantle": [["battery", 1], ["circuit", 1]], "needs": "screwdriver", "desc": "Chia estática."})
 	_add("pot", "Panela", "tool", 0.8, {"desc": "Para cozinhar e ferver água (crafting, parte 2)."})
 	_food("spoiled_food", "Comida estragada", 0.15, 3.0, {"harm": 7.0, "desc": "Podre. Comer faz mal."})
